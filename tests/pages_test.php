@@ -1,0 +1,222 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace local_slxdcatalogue;
+
+use local_slxdcatalogue\external\get_entries;
+use local_slxdcatalogue\local\fields;
+use local_slxdcatalogue\local\page;
+use local_slxdcatalogue\local\profile_fields;
+use local_slxdcatalogue\local\sitemap;
+
+/**
+ * Tests of the listing and area pages, the sitemap, the home page redirection, the web service and the instructors.
+ *
+ * @package    local_slxdcatalogue
+ * @category   test
+ * @copyright  2026 Studio LXD
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_slxdcatalogue\local\page::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_slxdcatalogue\local\sitemap::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_slxdcatalogue\local\profile_fields::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_slxdcatalogue\hook_callbacks::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_slxdcatalogue\external\get_entries::class)]
+final class pages_test extends \advanced_testcase {
+    #[\Override]
+    protected function setUp(): void {
+        parent::setUp();
+        // Other plugins of the site may turn it on when installed.
+        set_config('forcelogin', 0);
+    }
+
+    /**
+     * Creates a course with catalogue field values.
+     *
+     * @param array $fieldvalues Values keyed by catalogue field key.
+     * @param array $record Course record.
+     * @return \stdClass
+     */
+    private function create_course(array $fieldvalues = [], array $record = []): \stdClass {
+        foreach ($fieldvalues as $key => $value) {
+            $record['customfield_' . fields::shortname($key)] = $value;
+        }
+        return $this->getDataGenerator()->create_course($record);
+    }
+
+    public function test_catalogue_page(): void {
+        $this->resetAfterTest();
+        $this->create_course(['publish' => 1], ['fullname' => 'Derecho bancario']);
+        $this->create_course([], ['fullname' => 'Curso privado']);
+
+        $result = page::catalogue();
+        $this->assertSame(200, $result['status']);
+        $this->assertStringContainsString('Derecho bancario', $result['html']);
+        $this->assertStringNotContainsString('Curso privado', $result['html']);
+    }
+
+    public function test_catalogue_page_can_be_disabled(): void {
+        $this->resetAfterTest();
+        set_config('enablelisting', 0, 'local_slxdcatalogue');
+        $this->assertSame(404, page::catalogue()['status']);
+    }
+
+    public function test_area_page(): void {
+        $this->resetAfterTest();
+        $civil = $this->getDataGenerator()->create_category(['name' => 'Derecho civil']);
+        $penal = $this->getDataGenerator()->create_category(['name' => 'Penal', 'idnumber' => 'derecho-penal']);
+        $this->create_course(['publish' => 1], ['fullname' => 'Contratos', 'category' => $civil->id]);
+        $this->create_course(['publish' => 1], ['fullname' => 'Delitos', 'category' => $penal->id]);
+
+        $result = page::area('derecho-civil');
+        $this->assertSame(200, $result['status']);
+        $this->assertStringContainsString('Contratos', $result['html']);
+        $this->assertStringNotContainsString('Delitos', $result['html']);
+        $this->assertNotNull(catalogue::get_area_by_slug('derecho-penal'));
+    }
+
+    public function test_area_page_not_found(): void {
+        $this->resetAfterTest();
+        $this->assertSame(404, page::area('no-existe')['status']);
+    }
+
+    public function test_area_pages_can_be_disabled(): void {
+        $this->resetAfterTest();
+        $civil = $this->getDataGenerator()->create_category(['name' => 'Civil']);
+        $this->create_course(['publish' => 1], ['category' => $civil->id]);
+        set_config('enableareas', 0, 'local_slxdcatalogue');
+        $this->assertSame(404, page::area('civil')['status']);
+    }
+
+    public function test_sitemap(): void {
+        global $CFG;
+        $this->resetAfterTest();
+        $civil = $this->getDataGenerator()->create_category(['name' => 'Civil']);
+        $this->create_course(['publish' => 1], ['fullname' => 'Derecho bancario', 'category' => $civil->id]);
+        $this->create_course([], ['fullname' => 'Curso privado']);
+
+        $xml = sitemap::get_xml();
+        $this->assertNotFalse(simplexml_load_string($xml));
+        $this->assertStringContainsString(catalogue::get_catalogue_url()->out(false), $xml);
+        $this->assertStringContainsString(catalogue::get_area_url('civil')->out(false), $xml);
+        $this->assertStringContainsString('derecho-bancario</loc><lastmod>', $xml);
+        $this->assertStringNotContainsString('curso-privado', $xml);
+        $this->assertCount(3, sitemap::get_urls());
+
+        set_config('enableareas', 0, 'local_slxdcatalogue');
+        $this->assertCount(2, sitemap::get_urls());
+
+        $CFG->forcelogin = 1;
+        $this->assertSame([], sitemap::get_urls());
+    }
+
+    public function test_home_page_redirection(): void {
+        $this->resetAfterTest();
+        $this->assertFalse(hook_callbacks::redirects_to_catalogue('/index.php', 'GET'));
+
+        set_config('frontpageredirect', 1, 'local_slxdcatalogue');
+        $this->assertTrue(hook_callbacks::redirects_to_catalogue('/index.php', 'GET'));
+        $this->assertFalse(hook_callbacks::redirects_to_catalogue('/index.php', 'POST'));
+        $this->assertFalse(hook_callbacks::redirects_to_catalogue('/course/view.php', 'GET'));
+
+        $this->setGuestUser();
+        $this->assertTrue(hook_callbacks::redirects_to_catalogue('/index.php', 'GET'));
+        $this->setUser($this->getDataGenerator()->create_user());
+        $this->assertFalse(hook_callbacks::redirects_to_catalogue('/index.php', 'GET'));
+    }
+
+    public function test_web_service(): void {
+        $this->resetAfterTest();
+        $category = $this->getDataGenerator()->create_category();
+        $one = $this->create_course(
+            ['publish' => 1, 'featured' => 1, 'hours' => 12, 'subtitle' => 'Uno'],
+            ['category' => $category->id]
+        );
+        $this->create_course(['publish' => 1]);
+        $this->create_course();
+
+        $result = \core_external\external_api::clean_returnvalue(get_entries::execute_returns(), get_entries::execute());
+        $this->assertCount(2, $result['entries']);
+
+        $result = \core_external\external_api::clean_returnvalue(
+            get_entries::execute_returns(),
+            get_entries::execute($category->id, 'course', true, 5)
+        );
+        $this->assertCount(1, $result['entries']);
+        $entry = $result['entries'][0];
+        $this->assertSame((int) $one->id, $entry['id']);
+        $this->assertSame('Uno', $entry['subtitle']);
+        $this->assertSame(12.0, $entry['hours']);
+        $this->assertTrue($entry['featured']);
+        $this->assertSame(catalogue::get_url(catalogue::get_entry($one->id))->out(false), $entry['url']);
+    }
+
+    public function test_profile_fields_are_created_hidden(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->assertSame([], profile_fields::create_missing());
+        foreach (profile_fields::get_status() as $key => $info) {
+            $this->assertSame(fields::STATUS_OK, $info['status'], $key);
+            $field = $DB->get_record('user_info_field', ['shortname' => $info['shortname']]);
+            $this->assertEquals(PROFILE_VISIBLE_NONE, $field->visible);
+            $this->assertEquals(0, $field->signup);
+        }
+    }
+
+    public function test_instructors(): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/user/profile/lib.php');
+        $this->resetAfterTest();
+        $course = $this->create_course(['publish' => 1]);
+        $hidden = $this->create_course(['publish' => 1, 'hideinstructors' => 1]);
+        $teacher = $this->getDataGenerator()->create_user(['firstname' => 'Ana', 'lastname' => 'Pérez']);
+        $assistant = $this->getDataGenerator()->create_user(['firstname' => 'Luis', 'lastname' => 'Gil']);
+        $manager = $this->getDataGenerator()->create_user(['firstname' => 'Eva', 'lastname' => 'Ruiz']);
+        profile_save_custom_fields($teacher->id, [
+            profile_fields::shortname('position') => 'Abogada',
+            profile_fields::shortname('linkedin') => 'https://www.linkedin.com/in/ana',
+        ]);
+        foreach ([$course, $hidden] as $c) {
+            $this->getDataGenerator()->enrol_user($teacher->id, $c->id, 'editingteacher');
+            $this->getDataGenerator()->enrol_user($assistant->id, $c->id, 'teacher');
+            $this->getDataGenerator()->enrol_user($manager->id, $c->id, 'manager');
+        }
+        catalogue::purge_caches();
+
+        $names = fn(entry $entry) => array_values(array_map(fn(array $i) => $i['fullname'], $entry->instructors));
+        $this->assertEqualsCanonicalizing(['Ana Pérez', 'Luis Gil'], $names(catalogue::get_entry($course->id)));
+        $this->assertSame([], catalogue::get_entry($hidden->id)->instructors);
+
+        $ana = array_values(array_filter(
+            catalogue::get_entry($course->id)->instructors,
+            fn(array $i) => (int) $i['id'] === (int) $teacher->id
+        ))[0];
+        $this->assertSame('Abogada', $ana['position']);
+        $this->assertSame('https://www.linkedin.com/in/ana', $ana['linkedin']);
+        $this->assertSame('', $ana['bio']);
+
+        $data = output\template_data::entry_page(catalogue::get_entry($course->id));
+        $this->assertTrue($data['hasinstructors']);
+        $this->assertFalse(output\template_data::entry_page(catalogue::get_entry($hidden->id))['hasinstructors']);
+
+        // Only the chosen roles are instructors.
+        $roles = get_all_roles();
+        $ids = array_column(array_map(fn($r) => (array) $r, $roles), 'id', 'shortname');
+        set_config('instructorroles', $ids['manager'], 'local_slxdcatalogue');
+        catalogue::purge_caches();
+        $this->assertSame(['Eva Ruiz'], $names(catalogue::get_entry($course->id)));
+    }
+}

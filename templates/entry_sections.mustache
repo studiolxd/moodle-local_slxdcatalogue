@@ -1,0 +1,69 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_slxdcatalogue/entry_sections
+
+    Sections of a course or itinerary page: summary, description, objectives, programme and instructors.
+
+    Example context (json):
+    {
+        "summary": "<p>Resumen</p>",
+        "description": "<p>Descripción</p>",
+        "objectives": "<ul><li>Objetivo</li></ul>",
+        "content": "<ol><li>Módulo 1</li></ol>",
+        "hasinstructors": true,
+        "instructors": [{"fullname": "Ana Pérez", "imageurl": "https://example.com/u.jpg", "position": "Abogada",
+            "hasbio": true, "bio": "<p>Bio</p>", "haslinkedin": true, "linkedin": "https://linkedin.com/in/ana"}]
+    }
+}}
+{{#summary}}<section class="local-slxdcatalogue-section mb-5">{{{summary}}}</section>{{/summary}}
+{{#description}}
+<section class="local-slxdcatalogue-section mb-5" aria-labelledby="local-slxdcatalogue-description">
+    <h2 id="local-slxdcatalogue-description">{{#str}} section_description, local_slxdcatalogue {{/str}}</h2>
+    {{{description}}}
+</section>
+{{/description}}
+{{#objectives}}
+<section class="local-slxdcatalogue-section mb-5" aria-labelledby="local-slxdcatalogue-objectives">
+    <h2 id="local-slxdcatalogue-objectives">{{#str}} section_objectives, local_slxdcatalogue {{/str}}</h2>
+    {{{objectives}}}
+</section>
+{{/objectives}}
+{{#content}}
+<section class="local-slxdcatalogue-section mb-5" aria-labelledby="local-slxdcatalogue-content">
+    <h2 id="local-slxdcatalogue-content">{{#str}} section_content, local_slxdcatalogue {{/str}}</h2>
+    {{{content}}}
+</section>
+{{/content}}
+{{#hasinstructors}}
+<section class="local-slxdcatalogue-section mb-5" aria-labelledby="local-slxdcatalogue-instructors">
+    <h2 id="local-slxdcatalogue-instructors">{{#str}} section_instructors, local_slxdcatalogue {{/str}}</h2>
+    <ul class="list-unstyled row g-4">
+        {{#instructors}}
+        <li class="col-md-6 d-flex gap-3">
+            <img src="{{imageurl}}" alt="" class="rounded-circle flex-shrink-0" width="96" height="96" loading="lazy">
+            <div>
+                <h3 class="h5 mb-1">{{fullname}}</h3>
+                {{#position}}<p class="text-body-secondary mb-2">{{position}}</p>{{/position}}
+                {{#hasbio}}<div class="local-slxdcatalogue-bio">{{{bio}}}</div>{{/hasbio}}
+                {{#haslinkedin}}<a href="{{linkedin}}">{{#str}} linkedin, local_slxdcatalogue, {{#quote}}{{fullname}}{{/quote}} {{/str}}</a>{{/haslinkedin}}
+            </div>
+        </li>
+        {{/instructors}}
+    </ul>
+</section>
+{{/hasinstructors}}

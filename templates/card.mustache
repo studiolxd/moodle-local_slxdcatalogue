@@ -1,0 +1,52 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_slxdcatalogue/card
+
+    Card of a course or itinerary in a list. The heading is an h3: lists go under an h2.
+
+    Example context (json):
+    {
+        "fullname": "Derecho bancario",
+        "subtitle": "Contratos, garantías y conflictos",
+        "url": "https://example.com/cursos/derecho-bancario",
+        "imageurl": "https://example.com/image.jpg",
+        "typelabel": "Curso",
+        "hasarea": true,
+        "area": {"name": "Civil", "url": "https://example.com/areas/civil"},
+        "hours": "40 horas",
+        "comingsoon": true,
+        "price": "300,00 €",
+        "isitinerary": false,
+        "coursecount": 0
+    }
+}}
+<article class="card h-100 local-slxdcatalogue-card">
+    <img src="{{imageurl}}" alt="" class="card-img-top local-slxdcatalogue-card-image" loading="lazy">
+    <div class="card-body d-flex flex-column">
+        <p class="small text-body-secondary mb-1">{{typelabel}}{{#hasarea}} · {{{area.name}}}{{/hasarea}}</p>
+        <h3 class="h5 card-title"><a href="{{url}}" class="stretched-link">{{{fullname}}}</a></h3>
+        {{#subtitle}}<p class="card-text">{{{subtitle}}}</p>{{/subtitle}}
+        <ul class="list-inline small mt-auto mb-0">
+            {{#comingsoon}}<li class="list-inline-item"><span class="badge bg-info text-dark">{{#str}} comingsoon, local_slxdcatalogue {{/str}}</span></li>{{/comingsoon}}
+            {{#isitinerary}}<li class="list-inline-item">{{#str}} coursecount, local_slxdcatalogue, {{coursecount}} {{/str}}</li>{{/isitinerary}}
+            {{#hours}}<li class="list-inline-item">{{hours}}</li>{{/hours}}
+            {{#price}}<li class="list-inline-item fw-bold">{{price}}</li>{{/price}}
+            {{^price}}{{#free}}<li class="list-inline-item fw-bold">{{#str}} free, local_slxdcatalogue {{/str}}</li>{{/free}}{{/price}}
+        </ul>
+    </div>
+</article>

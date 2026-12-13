@@ -1,0 +1,56 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_slxdcatalogue/filters_form
+
+    Form of the catalogue filters. See local_slxdcatalogue/catalogue for the context.
+
+    Example context (json):
+    {
+        "actionurl": "https://example.com/cursos/",
+        "hasareaoptions": true,
+        "areaoptions": [{"value": "civil", "label": "Civil", "selected": false}],
+        "hastypeoptions": true,
+        "typeoptions": [{"value": "course", "label": "Cursos", "selected": false}],
+        "filtered": false
+    }
+}}
+<form method="get" action="{{actionurl}}" class="row g-3 align-items-end mb-4" role="search"
+    aria-label="{{#str}} filters, local_slxdcatalogue {{/str}}">
+    {{#hasareaoptions}}
+    <div class="col-sm-auto">
+        <label for="local-slxdcatalogue-area" class="form-label">{{#str}} area, local_slxdcatalogue {{/str}}</label>
+        <select id="local-slxdcatalogue-area" name="area" class="form-select">
+            <option value="">{{#str}} allareas, local_slxdcatalogue {{/str}}</option>
+            {{#areaoptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{{label}}}</option>{{/areaoptions}}
+        </select>
+    </div>
+    {{/hasareaoptions}}
+    {{#hastypeoptions}}
+    <div class="col-sm-auto">
+        <label for="local-slxdcatalogue-type" class="form-label">{{#str}} type, local_slxdcatalogue {{/str}}</label>
+        <select id="local-slxdcatalogue-type" name="type" class="form-select">
+            <option value="">{{#str}} alltypes, local_slxdcatalogue {{/str}}</option>
+            {{#typeoptions}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>{{/typeoptions}}
+        </select>
+    </div>
+    {{/hastypeoptions}}
+    <div class="col-sm-auto">
+        <button type="submit" class="btn btn-secondary">{{#str}} filter, local_slxdcatalogue {{/str}}</button>
+        {{#filtered}}<a href="{{actionurl}}" class="btn btn-link">{{#str}} clearfilters, local_slxdcatalogue {{/str}}</a>{{/filtered}}
+    </div>
+</form>

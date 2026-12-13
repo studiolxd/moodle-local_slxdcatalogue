@@ -1,0 +1,19 @@
+/* Minimal layout of the catalogue: themes style it with their own variables. */
+.local-slxdcatalogue-card-image {
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+
+.local-slxdcatalogue-hero-image {
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    width: 100%;
+}
+
+.local-slxdcatalogue-card .stretched-link:focus-visible {
+    outline: 0;
+}
+
+.local-slxdcatalogue-card:focus-within {
+    box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.5);
+}

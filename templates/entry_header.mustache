@@ -1,0 +1,75 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_slxdcatalogue/entry_header
+
+    Header of a course or itinerary page: area, name, subtitle, facts, price and main button.
+
+    Example context (json):
+    {
+        "fullname": "Derecho bancario",
+        "subtitle": "Contratos, garantías y conflictos",
+        "imageurl": "https://example.com/image.jpg",
+        "hasimage": true,
+        "typelabel": "Curso",
+        "hours": "40 horas",
+        "price": "300,00 €",
+        "pricenote": "IVA incluido",
+        "cta": {"label": "Comprar", "url": "https://example.com/enrol/index.php?id=2", "disabled": false, "ispayment": false}
+    }
+}}
+<header class="local-slxdcatalogue-hero row g-4 align-items-center mb-5">
+    <div class="col-lg-7">
+        <p class="text-body-secondary mb-2">{{typelabel}}{{#hasarea}} · <a href="{{area.url}}">{{{area.name}}}</a>{{/hasarea}}</p>
+        <h1 class="mb-3">{{{fullname}}}</h1>
+        {{#subtitle}}<p class="lead">{{{subtitle}}}</p>{{/subtitle}}
+        <ul class="list-inline mb-4">
+            {{#comingsoon}}<li class="list-inline-item"><span class="badge bg-info text-dark">{{#str}} comingsoon, local_slxdcatalogue {{/str}}</span></li>{{/comingsoon}}
+            {{#isitinerary}}<li class="list-inline-item">{{#str}} coursecount, local_slxdcatalogue, {{coursecount}} {{/str}}</li>{{/isitinerary}}
+            {{#hours}}<li class="list-inline-item">{{hours}}</li>{{/hours}}
+        </ul>
+        <div class="local-slxdcatalogue-purchase d-flex flex-wrap align-items-center gap-3">
+            {{#price}}
+            <p class="h3 mb-0">{{price}}{{#pricenote}} <small class="fs-6 text-body-secondary">{{pricenote}}</small>{{/pricenote}}</p>
+            {{/price}}
+            {{^price}}{{#free}}<p class="h3 mb-0">{{#str}} free, local_slxdcatalogue {{/str}}</p>{{/free}}{{/price}}
+            {{#cta}}
+                {{#ispayment}}
+                <button type="button" class="btn btn-primary btn-lg"
+                    data-action="core_payment/triggerPayment"
+                    data-component="{{payment.component}}"
+                    data-paymentarea="{{payment.paymentarea}}"
+                    data-itemid="{{payment.itemid}}"
+                    data-cost="{{payment.cost}}"
+                    data-successurl="{{payment.successurl}}"
+                    data-description="{{payment.description}}">{{label}}</button>
+                {{/ispayment}}
+                {{^ispayment}}
+                    {{#disabled}}<span class="btn btn-secondary btn-lg disabled" aria-disabled="true">{{label}}</span>{{/disabled}}
+                    {{^disabled}}<a class="btn btn-primary btn-lg" href="{{url}}">{{label}}</a>{{/disabled}}
+                {{/ispayment}}
+            {{/cta}}
+        </div>
+        {{#saving}}<p class="mt-2 mb-0 text-body-secondary">{{#str}} saving, local_slxdcatalogue, {{#quote}}{{saving}}{{/quote}} {{/str}}</p>{{/saving}}
+    </div>
+    {{#hasimage}}
+    <div class="col-lg-5">
+        <img src="{{imageurl}}" alt="" class="img-fluid rounded local-slxdcatalogue-hero-image">
+    </div>
+    {{/hasimage}}
+</header>
+{{#notice}}<div class="alert alert-info mb-5" role="note">{{{notice}}}</div>{{/notice}}
