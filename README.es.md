@@ -129,7 +129,13 @@ $url = catalogue::get_url($entry);
 $card = \local_slxdcatalogue\output\template_data::card($entry); // Contexto de la plantilla local_slxdcatalogue/card.
 ```
 
-El servicio web `local_slxdcatalogue_get_entries` da la misma lista (sin iniciar sesión, salvo que el sitio la fuerce). El
+Servicios web, disponibles sin iniciar sesión (salvo que el sitio la fuerce) y desde JavaScript:
+
+| Función | Devuelve |
+|---|---|
+| `local_slxdcatalogue_get_entries` | Las fichas publicadas, con los filtros `categoryid`, `type`, `featured` y `limit`. |
+| `local_slxdcatalogue_get_entry` | Una ficha por `id` o `slug`, con todo lo que muestra su página: descripción, objetivos, programa, precio, cupones, ahorro de un itinerario, botón principal para el usuario actual, profesores y los cursos de un itinerario. |
+| `local_slxdcatalogue_get_areas` | Las áreas con su categoría padre, profundidad, descripción, número de fichas y URL. | El
 catálogo está en caché y se reconstruye cuando cambian cursos, categorías, métodos de matriculación, profesores o campos.
 
 ## Plantillas

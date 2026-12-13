@@ -127,7 +127,13 @@ $url = catalogue::get_url($entry);
 $card = \local_slxdcatalogue\output\template_data::card($entry); // Context of the local_slxdcatalogue/card template.
 ```
 
-The web service `local_slxdcatalogue_get_entries` gives the same list (available without login unless login is forced).
+Web services, available without login (unless the site forces users to log in) and from JavaScript:
+
+| Function | Returns |
+|---|---|
+| `local_slxdcatalogue_get_entries` | Published entries, with the filters `categoryid`, `type`, `featured` and `limit`. |
+| `local_slxdcatalogue_get_entry` | One entry by `id` or `slug`, with everything its page shows: description, objectives, programme, price, coupons, saving of an itinerary, main button for the current user, instructors and the courses of an itinerary. |
+| `local_slxdcatalogue_get_areas` | Areas with their parent, depth, description, number of entries and URL. |
 The catalogue is cached and rebuilt when courses, categories, enrolment methods, instructors or fields change.
 
 ## Templates

@@ -32,4 +32,18 @@ $functions = [
         'ajax' => true,
         'loginrequired' => false,
     ],
+    'local_slxdcatalogue_get_entry' => [
+        'classname' => \local_slxdcatalogue\external\get_entry::class,
+        'description' => 'A published course or itinerary, by id or slug, with everything its page shows.',
+        'type' => 'read',
+        'ajax' => true,
+        'loginrequired' => false,
+    ],
+    'local_slxdcatalogue_get_areas' => [
+        'classname' => \local_slxdcatalogue\external\get_areas::class,
+        'description' => 'Areas of the catalogue: course categories with published entries.',
+        'type' => 'read',
+        'ajax' => true,
+        'loginrequired' => false,
+    ],
 ];

@@ -310,6 +310,27 @@ final class catalogue_test extends \advanced_testcase {
         $this->assertNull(price::get($entry));
     }
 
+    public function test_itinerary_saving(): void {
+        $this->resetAfterTest();
+        \core\plugininfo\enrol::enable_plugin('gwpayments', 1);
+        $plugin = enrol_get_plugin('gwpayments');
+        $one = $this->create_course(['publish' => 1]);
+        $two = $this->create_course(['publish' => 1]);
+        $itinerary = $this->create_course(['publish' => 1]);
+        foreach ([[$one, '100'], [$two, '120'], [$itinerary, '150']] as [$course, $cost]) {
+            $plugin->add_instance($course, ['cost' => $cost, 'currency' => 'EUR', 'customint1' => 0,
+                'status' => ENROL_INSTANCE_ENABLED]);
+        }
+        $this->link_courses($itinerary, [$one, $two]);
+
+        $entry = catalogue::get_entry($itinerary->id);
+        $this->assertSame(70.0, price::get_saving($entry)['amount']);
+        $data = output\template_data::entry_page($entry);
+        $formatted = price::format(70, 'EUR');
+        $this->assertSame(get_string('saving', 'local_slxdcatalogue', $formatted), $data['saving']);
+        $this->assertStringNotContainsString('"', $data['saving']);
+    }
+
     public function test_slug_validation_in_course_form(): void {
         $this->resetAfterTest();
         $this->create_course(['publish' => 1, 'slug' => 'ocupado']);

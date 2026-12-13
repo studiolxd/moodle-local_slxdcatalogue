@@ -27,7 +27,8 @@
         "content": "<ol><li>Módulo 1</li></ol>",
         "hasinstructors": true,
         "instructors": [{"fullname": "Ana Pérez", "imageurl": "https://example.com/u.jpg", "position": "Abogada",
-            "hasbio": true, "bio": "<p>Bio</p>", "haslinkedin": true, "linkedin": "https://linkedin.com/in/ana"}]
+            "hasbio": true, "bio": "<p>Bio</p>", "haslinkedin": true, "linkedin": "https://linkedin.com/in/ana",
+            "linkedinlabel": "Perfil de LinkedIn de Ana Pérez"}]
     }
 }}
 {{#summary}}<section class="local-slxdcatalogue-section mb-5">{{{summary}}}</section>{{/summary}}
@@ -60,7 +61,7 @@
                 <h3 class="h5 mb-1">{{fullname}}</h3>
                 {{#position}}<p class="text-body-secondary mb-2">{{position}}</p>{{/position}}
                 {{#hasbio}}<div class="local-slxdcatalogue-bio">{{{bio}}}</div>{{/hasbio}}
-                {{#haslinkedin}}<a href="{{linkedin}}">{{#str}} linkedin, local_slxdcatalogue, {{#quote}}{{fullname}}{{/quote}} {{/str}}</a>{{/haslinkedin}}
+                {{#haslinkedin}}<a href="{{linkedin}}">{{linkedinlabel}}</a>{{/haslinkedin}}
             </div>
         </li>
         {{/instructors}}

@@ -16,7 +16,9 @@
 
 namespace local_slxdcatalogue;
 
+use local_slxdcatalogue\external\get_areas;
 use local_slxdcatalogue\external\get_entries;
+use local_slxdcatalogue\external\get_entry;
 use local_slxdcatalogue\local\fields;
 use local_slxdcatalogue\local\page;
 use local_slxdcatalogue\local\profile_fields;
@@ -35,6 +37,8 @@ use local_slxdcatalogue\local\sitemap;
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_slxdcatalogue\local\profile_fields::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_slxdcatalogue\hook_callbacks::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_slxdcatalogue\external\get_entries::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_slxdcatalogue\external\get_entry::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_slxdcatalogue\external\get_areas::class)]
 final class pages_test extends \advanced_testcase {
     #[\Override]
     protected function setUp(): void {
@@ -162,6 +166,74 @@ final class pages_test extends \advanced_testcase {
         $this->assertSame(12.0, $entry['hours']);
         $this->assertTrue($entry['featured']);
         $this->assertSame(catalogue::get_url(catalogue::get_entry($one->id))->out(false), $entry['url']);
+    }
+
+    public function test_web_service_get_entry(): void {
+        $this->resetAfterTest();
+        \core\plugininfo\enrol::enable_plugin('gwpayments', 1);
+        \core\plugininfo\enrol::enable_plugin('meta', 1);
+        $plugin = enrol_get_plugin('gwpayments');
+        $one = $this->create_course(['publish' => 1], ['fullname' => 'Derecho bancario',
+            'customfield_slxdcatalogue_description_editor' => ['text' => '<p>Larga</p>', 'format' => FORMAT_HTML]]);
+        $two = $this->create_course(['publish' => 1]);
+        $itinerary = $this->create_course(['publish' => 1], ['fullname' => 'Experto en banca']);
+        foreach ([[$one, '100'], [$two, '120'], [$itinerary, '150']] as [$course, $cost]) {
+            $plugin->add_instance($course, ['cost' => $cost, 'currency' => 'EUR', 'customint1' => 0, 'customint2' => 1,
+                'status' => ENROL_INSTANCE_ENABLED]);
+        }
+        foreach ([$one, $two] as $course) {
+            enrol_get_plugin('meta')->add_instance($course, ['customint1' => $itinerary->id]);
+        }
+        $teacher = $this->getDataGenerator()->create_user(['firstname' => 'Ana', 'lastname' => 'Pérez']);
+        $this->getDataGenerator()->enrol_user($teacher->id, $one->id, 'editingteacher');
+        catalogue::purge_caches();
+
+        $result = \core_external\external_api::clean_returnvalue(get_entry::execute_returns(), get_entry::execute($one->id));
+        $this->assertSame('derecho-bancario', $result['slug']);
+        $this->assertStringContainsString('Larga', $result['description']);
+        $this->assertSame(100.0, $result['priceamount']);
+        $this->assertSame('EUR', $result['currency']);
+        $this->assertTrue($result['coupons']);
+        $this->assertSame('buy', $result['cta']['action']);
+        $this->assertSame(['Ana Pérez'], array_column($result['instructors'], 'fullname'));
+        $this->assertSame([], $result['children']);
+
+        $result = \core_external\external_api::clean_returnvalue(
+            get_entry::execute_returns(),
+            get_entry::execute(0, 'experto-en-banca')
+        );
+        $this->assertSame((int) $itinerary->id, $result['id']);
+        $this->assertSame(catalogue::TYPE_ITINERARY, $result['type']);
+        $this->assertEqualsCanonicalizing([(int) $one->id, (int) $two->id], array_column($result['children'], 'id'));
+        $this->assertSame(\local_slxdcatalogue\local\price::format(70, 'EUR'), $result['saving']);
+    }
+
+    public function test_web_service_get_entry_not_found(): void {
+        $this->resetAfterTest();
+        $course = $this->create_course();
+        $this->expectException(\moodle_exception::class);
+        get_entry::execute($course->id);
+    }
+
+    public function test_web_service_get_areas(): void {
+        $this->resetAfterTest();
+        $civil = $this->getDataGenerator()->create_category(['name' => 'Civil']);
+        $family = $this->getDataGenerator()->create_category(['name' => 'Familia', 'parent' => $civil->id]);
+        $this->getDataGenerator()->create_category(['name' => 'Vacía']);
+        $this->create_course(['publish' => 1], ['category' => $family->id]);
+        $this->create_course(['publish' => 1], ['category' => $civil->id]);
+
+        $result = \core_external\external_api::clean_returnvalue(get_areas::execute_returns(), get_areas::execute());
+        $areas = array_column($result['areas'], null, 'slug');
+        $this->assertEqualsCanonicalizing(['civil', 'familia'], array_keys($areas));
+        $this->assertSame(2, $areas['civil']['count']);
+        $this->assertSame(1, $areas['familia']['count']);
+        $this->assertSame((int) $civil->id, $areas['familia']['parentid']);
+        $this->assertSame(catalogue::get_area_url('civil')->out(false), $areas['civil']['url']);
+
+        set_config('enableareas', 0, 'local_slxdcatalogue');
+        $result = \core_external\external_api::clean_returnvalue(get_areas::execute_returns(), get_areas::execute());
+        $this->assertSame('', $result['areas'][0]['url']);
     }
 
     public function test_profile_fields_are_created_hidden(): void {

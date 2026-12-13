@@ -29,6 +29,7 @@
         "hours": "40 horas",
         "price": "300,00 €",
         "pricenote": "IVA incluido",
+        "saving": "Ahorras 90,00 € frente a comprar los cursos por separado",
         "cta": {"label": "Comprar", "url": "https://example.com/enrol/index.php?id=2", "disabled": false, "ispayment": false}
     }
 }}
@@ -64,7 +65,7 @@
                 {{/ispayment}}
             {{/cta}}
         </div>
-        {{#saving}}<p class="mt-2 mb-0 text-body-secondary">{{#str}} saving, local_slxdcatalogue, {{#quote}}{{saving}}{{/quote}} {{/str}}</p>{{/saving}}
+        {{#saving}}<p class="mt-2 mb-0 text-body-secondary">{{saving}}</p>{{/saving}}
     </div>
     {{#hasimage}}
     <div class="col-lg-5">

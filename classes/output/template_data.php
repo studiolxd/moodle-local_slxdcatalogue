@@ -80,7 +80,7 @@ final class template_data {
             'objectives' => $entry->objectives,
             'content' => $entry->content,
             'pricenote' => $data['price'] !== '' ? format_string((string) get_config('local_slxdcatalogue', 'pricenote')) : '',
-            'saving' => $saving['formatted'] ?? '',
+            'saving' => $saving ? get_string('saving', 'local_slxdcatalogue', $saving['formatted']) : '',
             'cta' => $button ? [
                 'label' => $button['label'],
                 'url' => $button['url'],
@@ -172,6 +172,7 @@ final class template_data {
                 $instructors[$instructor['id']] = $instructor + [
                     'hasbio' => $instructor['bio'] !== '',
                     'haslinkedin' => $instructor['linkedin'] !== '',
+                    'linkedinlabel' => get_string('linkedin', 'local_slxdcatalogue', $instructor['fullname']),
                 ];
             }
         }
