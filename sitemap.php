@@ -29,5 +29,7 @@ require((is_file(__DIR__ . '/../../config.php') || empty($_SERVER['DOCUMENT_ROOT
     ? __DIR__ . '/../../config.php'
     : rtrim($_SERVER['DOCUMENT_ROOT'], '/') . '/config.php');
 
+// The catalogue data may be built now (empty cache) with format_text(), whose filters need the page context.
+$PAGE->set_context(\core\context\system::instance());
 header('Content-Type: application/xml; charset=utf-8');
 echo \local_slxdcatalogue\local\sitemap::get_xml();

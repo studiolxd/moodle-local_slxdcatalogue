@@ -38,7 +38,7 @@
  * @return bool false if the file is not served.
  */
 function local_slxdcatalogue_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
-    global $CFG, $DB;
+    global $CFG, $DB, $PAGE;
 
     if ($filearea !== 'field' || $context->contextlevel != CONTEXT_COURSE || count($args) < 2) {
         return false;
@@ -46,6 +46,8 @@ function local_slxdcatalogue_pluginfile($course, $cm, $context, $filearea, $args
     if (!empty($CFG->forcelogin)) {
         require_login(null, false);
     }
+    // The catalogue data may be built now (empty cache) with format_text(), whose filters need the page context.
+    $PAGE->set_context($context);
     if (!\local_slxdcatalogue\catalogue::get_entry((int) $context->instanceid)) {
         return false;
     }

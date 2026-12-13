@@ -43,7 +43,7 @@ final class page {
      */
     public static function entry(string $type, string $slug, int $courseid = 0): array {
         global $OUTPUT, $PAGE;
-        self::require_access();
+        self::start();
 
         if ($courseid) {
             $entry = catalogue::get_entry($courseid);
@@ -99,7 +99,7 @@ final class page {
      */
     public static function catalogue(string $areaslug = '', string $type = ''): array {
         global $OUTPUT;
-        self::require_access();
+        self::start();
         if (!get_config('local_slxdcatalogue', 'enablelisting')) {
             return self::not_found();
         }
@@ -161,7 +161,7 @@ final class page {
      */
     public static function area(string $slug): array {
         global $OUTPUT, $PAGE;
-        self::require_access();
+        self::start();
         $area = get_config('local_slxdcatalogue', 'enableareas') ? catalogue::get_area_by_slug($slug) : null;
         if (!$area) {
             return self::not_found();
@@ -215,10 +215,14 @@ final class page {
     }
 
     /**
-     * Visitors can see the catalogue, unless the site forces users to log in.
+     * Sets the page context and checks access: visitors can see the catalogue, unless the site forces users to log in.
+     *
+     * The context goes first, before any catalogue data is read: when its cache is empty, the data is built with
+     * format_text(), and the text filters start the theme, which needs the context.
      */
-    private static function require_access(): void {
-        global $CFG;
+    private static function start(): void {
+        global $CFG, $PAGE;
+        $PAGE->set_context(\core\context\system::instance());
         if (!empty($CFG->forcelogin)) {
             require_login(null, false);
         }
@@ -234,7 +238,6 @@ final class page {
      */
     private static function setup(url $url, string $pagetype, string $title, bool $linkcatalogue = true): void {
         global $PAGE;
-        $PAGE->set_context(\core\context\system::instance());
         $PAGE->set_url($url);
         $layout = (string) get_config('local_slxdcatalogue', 'pagelayout');
         $PAGE->set_pagelayout(array_key_exists($layout, $PAGE->theme->layouts) ? $layout : 'standard');
@@ -270,7 +273,6 @@ final class page {
     private static function not_found(): array {
         global $OUTPUT, $PAGE;
         seo::reset();
-        $PAGE->set_context(\core\context\system::instance());
         $PAGE->set_url(new url('/local/slxdcatalogue/index.php'));
         $layout = (string) get_config('local_slxdcatalogue', 'pagelayout');
         $PAGE->set_pagelayout(array_key_exists($layout, $PAGE->theme->layouts) ? $layout : 'standard');
