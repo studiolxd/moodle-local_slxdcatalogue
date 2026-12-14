@@ -28,6 +28,7 @@
         "count": "3 resultados",
         "hasentries": true,
         "entries": [{"fullname": "Derecho bancario", "url": "https://example.com/cursos/derecho-bancario"}],
+        "pagingbar": "",
         "catalogueurl": "https://example.com/cursos/"
     }
 }}
@@ -46,6 +47,7 @@
     <ul class="list-unstyled row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4" aria-labelledby="local-slxdcatalogue-results">
         {{#entries}}<li class="col">{{> local_slxdcatalogue/card }}</li>{{/entries}}
     </ul>
+    {{#pagingbar}}<div class="mt-4">{{{pagingbar}}}</div>{{/pagingbar}}
     {{/hasentries}}
     {{^hasentries}}<p>{{#str}} noentries, local_slxdcatalogue {{/str}}</p>{{/hasentries}}
     {{#catalogueurl}}<p class="mt-4"><a href="{{catalogueurl}}">{{#str}} backtocatalogue, local_slxdcatalogue {{/str}}</a></p>{{/catalogueurl}}

@@ -190,11 +190,12 @@ final class seo {
      * JSON-LD ItemList of some entries (catalogue and area pages).
      *
      * @param entry[] $entries
+     * @param int $first Position of the first entry in the whole list (on the second page of a listing, after the first).
      * @return array
      */
-    public static function get_list_schema(array $entries): array {
+    public static function get_list_schema(array $entries, int $first = 1): array {
         $items = [];
-        $position = 1;
+        $position = $first;
         foreach ($entries as $entry) {
             $items[] = ['@type' => 'ListItem', 'position' => $position++, 'url' => catalogue::get_url($entry)->out(false)];
         }

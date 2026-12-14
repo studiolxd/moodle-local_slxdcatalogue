@@ -54,6 +54,14 @@ if ($hassiteconfig) {
             new lang_string('enableareas_desc', $plugin),
             1
         ));
+        $settings->add(new admin_setting_configtext(
+            "{$plugin}/perpage",
+            new lang_string('perpage', $plugin),
+            new lang_string('perpage_desc', $plugin),
+            \local_slxdcatalogue\local\page::PERPAGE,
+            PARAM_INT,
+            4
+        ));
         $settings->add(new admin_setting_confightmleditor(
             "{$plugin}/notice",
             new lang_string('notice', $plugin),

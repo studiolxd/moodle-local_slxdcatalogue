@@ -54,6 +54,13 @@ se muestra. «Mostrar profesores» los quita de todo el catálogo, y el campo de
   una matriculación «Enlace meta de curso» que apunta al curso del itinerario. Al vender el itinerario, el comprador queda
   matriculado en todos.
 
+El listado y las páginas de área muestran 12 cursos por página por defecto (ajuste *Cursos por página*; 0 los muestra todos
+en una sola página), con enlaces a las demás páginas al final. Una página después de la última no existe.
+
+Los filtros del listado se aplican en cuanto cambian: los resultados se sustituyen sin salir de la página, el foco se queda
+en el filtro, la dirección sigue a los filtros (Atrás y Adelante funcionan) y los lectores de pantalla oyen el nuevo número
+de resultados. Sin JavaScript el formulario conserva su botón Filtrar.
+
 ## Precio y botón principal
 
 El precio es la matrícula de pago abierta más barata del curso: `enrol_fee`, o `enrol_gwpayments` (con cupones de descuento); con autoinscripción se muestra «Gratis». Con los cupones activados, **Comprar** lleva a la página de matriculación, donde se introduce el cupón antes de pagar. El
@@ -115,7 +122,8 @@ Si Moodle está en un subdirectorio, añádelo a los dos lados.
 ## Buscadores
 
 Cada página lleva descripción, etiquetas Open Graph y Twitter, y datos JSON-LD (`Course` con proveedor, duración y oferta;
-`ItemList` en los listados). Moodle imprime el enlace canónico. `/local/slxdcatalogue/sitemap.php` es un mapa del sitio del
+`ItemList` en los listados). Moodle imprime el enlace canónico: cada página de un listado tiene su propia dirección
+canónica (`?page=1` es la segunda página), y un listado filtrado apunta al catálogo completo. `/local/slxdcatalogue/sitemap.php` es un mapa del sitio del
 catálogo para `robots.txt` o Search Console. Con *Forzar a los usuarios a identificarse* el catálogo no es público.
 
 ## API
@@ -145,9 +153,9 @@ Todas las páginas que ven los visitantes son plantillas Mustache, así que el t
 
 | Plantilla | Contenido |
 |---|---|
-| `catalogue` | Listado: título, filtros, resultados. |
+| `catalogue` | Listado: título, filtros, resultados y enlaces a las demás páginas. |
 | `filters`, `filters_form` | Filtros de área y tipo del listado. |
-| `area` | Página de área: descripción, subáreas, resultados. |
+| `area` | Página de área: descripción, subáreas, resultados y enlaces a las demás páginas. |
 | `course`, `itinerary` | Fichas de curso e itinerario, hechas con `entry_header` y `entry_sections` (y `card` para los cursos de un itinerario). |
 | `entry_header` | Nombre, subtítulo, datos, precio, botón principal (con los atributos de la ventana de pago de Moodle) e imagen. |
 | `entry_sections` | Resumen, descripción, objetivos, programa y profesores. |
@@ -157,6 +165,11 @@ Todas las páginas que ven los visitantes son plantillas Mustache, así que el t
 Las plantillas solo usan clases de Bootstrap; `styles.css` solo fija la proporción de las imágenes. El diseño de página es
 del tema (ajuste «Diseño de página»). Las etiquetas para buscadores van en el `<head>`, no son HTML de la página ni
 plantillas.
+
+Para que los filtros se apliquen sin el botón, una sobrescritura de `catalogue` debe conservar el contenedor con la clase
+`local-slxdcatalogue-catalogue`, el formulario con `role="search"` como hijo suyo (o dentro de un hijo suyo), los resultados
+después, y el título con el número de resultados con el id `local-slxdcatalogue-results`. Si no, el formulario funciona con
+su botón, como sin JavaScript.
 
 ## Licencia
 

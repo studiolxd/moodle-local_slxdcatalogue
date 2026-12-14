@@ -72,6 +72,44 @@ final class pages_test extends \advanced_testcase {
         $this->assertStringNotContainsString('Curso privado', $result['html']);
     }
 
+    public function test_catalogue_pages(): void {
+        $this->resetAfterTest();
+        set_config('perpage', 2, 'local_slxdcatalogue');
+        foreach (['Primero', 'Segundo', 'Tercero'] as $i => $name) {
+            $this->create_course(['publish' => 1, 'sortorder' => $i + 1], ['fullname' => $name]);
+        }
+
+        $first = page::catalogue();
+        $this->assertSame(200, $first['status']);
+        $this->assertStringContainsString('Primero', $first['html']);
+        $this->assertStringContainsString('Segundo', $first['html']);
+        $this->assertStringNotContainsString('Tercero', $first['html']);
+        $this->assertStringContainsString('3 results', $first['html']);
+        $this->assertStringContainsString('page=1', $first['html']);
+
+        $second = page::catalogue('', '', 1);
+        $this->assertSame(200, $second['status']);
+        $this->assertStringContainsString('Tercero', $second['html']);
+        $this->assertStringNotContainsString('Primero', $second['html']);
+        $this->assertStringStartsWith('Catalogue, page 2', $GLOBALS['PAGE']->title);
+
+        $this->assertSame(404, page::catalogue('', '', 2)['status']);
+        $this->assertSame(404, page::catalogue('', '', -1)['status']);
+
+        // 0: all of them on one page, with no links to other pages.
+        set_config('perpage', 0, 'local_slxdcatalogue');
+        $all = page::catalogue();
+        $this->assertStringContainsString('Tercero', $all['html']);
+        $this->assertStringNotContainsString('page=1', $all['html']);
+        $this->assertSame(404, page::catalogue('', '', 1)['status']);
+    }
+
+    public function test_catalogue_page_with_no_entries(): void {
+        $this->resetAfterTest();
+        $this->assertSame(200, page::catalogue()['status']);
+        $this->assertSame(404, page::catalogue('', '', 1)['status']);
+    }
+
     public function test_catalogue_page_can_be_disabled(): void {
         $this->resetAfterTest();
         set_config('enablelisting', 0, 'local_slxdcatalogue');
@@ -90,6 +128,23 @@ final class pages_test extends \advanced_testcase {
         $this->assertStringContainsString('Contratos', $result['html']);
         $this->assertStringNotContainsString('Delitos', $result['html']);
         $this->assertNotNull(catalogue::get_area_by_slug('derecho-penal'));
+    }
+
+    public function test_area_pages(): void {
+        $this->resetAfterTest();
+        set_config('perpage', 1, 'local_slxdcatalogue');
+        $civil = $this->getDataGenerator()->create_category(['name' => 'Civil']);
+        $this->create_course(['publish' => 1, 'sortorder' => 1], ['fullname' => 'Contratos', 'category' => $civil->id]);
+        $this->create_course(['publish' => 1, 'sortorder' => 2], ['fullname' => 'Herencias', 'category' => $civil->id]);
+
+        $first = page::area('civil');
+        $this->assertStringContainsString('Contratos', $first['html']);
+        $this->assertStringNotContainsString('Herencias', $first['html']);
+        $second = page::area('civil', 1);
+        $this->assertSame(200, $second['status']);
+        $this->assertStringContainsString('Herencias', $second['html']);
+        $this->assertStringNotContainsString('Contratos', $second['html']);
+        $this->assertSame(404, page::area('civil', 2)['status']);
     }
 
     public function test_area_page_not_found(): void {

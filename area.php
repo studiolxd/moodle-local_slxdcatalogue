@@ -29,5 +29,6 @@ require((is_file(__DIR__ . '/../../config.php') || empty($_SERVER['DOCUMENT_ROOT
     : rtrim($_SERVER['DOCUMENT_ROOT'], '/') . '/config.php');
 
 \local_slxdcatalogue\local\page::send(\local_slxdcatalogue\local\page::area(
-    required_param('slug', PARAM_ALPHANUMEXT)
+    required_param('slug', PARAM_ALPHANUMEXT),
+    optional_param('page', 0, PARAM_INT)
 ));

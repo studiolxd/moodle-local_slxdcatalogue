@@ -18,6 +18,7 @@ namespace local_slxdcatalogue\local;
 
 use core\url;
 use local_slxdcatalogue\catalogue;
+use local_slxdcatalogue\entry;
 use local_slxdcatalogue\output\template_data;
 
 /**
@@ -30,6 +31,9 @@ use local_slxdcatalogue\output\template_data;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class page {
+    /** @var int Entries per page of a listing when the setting has never been saved. */
+    public const PERPAGE = 12;
+
     /**
      * The page of a course or itinerary, by slug or by course id.
      *
@@ -95,10 +99,11 @@ final class page {
      *
      * @param string $areaslug
      * @param string $type
+     * @param int $page Page of the results, from 0.
      * @return array
      */
-    public static function catalogue(string $areaslug = '', string $type = ''): array {
-        global $OUTPUT;
+    public static function catalogue(string $areaslug = '', string $type = '', int $page = 0): array {
+        global $OUTPUT, $PAGE;
         self::start();
         if (!get_config('local_slxdcatalogue', 'enablelisting')) {
             return self::not_found();
@@ -108,15 +113,24 @@ final class page {
         $area = $areaslug !== '' ? catalogue::get_area_by_slug($areaslug) : null;
         $type = in_array($type, [catalogue::TYPE_COURSE, catalogue::TYPE_ITINERARY], true) ? $type : '';
         $entries = catalogue::get_entries(array_filter(['categoryid' => $area['id'] ?? 0, 'type' => $type]));
+        $perpage = self::get_perpage();
+        $pageentries = self::get_page_entries($entries, $page, $perpage);
+        if ($pageentries === null) {
+            return self::not_found();
+        }
 
+        // Filtered results have the canonical address of the whole catalogue, as before there were pages.
+        $filters = array_filter(['area' => $area['slug'] ?? '', 'type' => $type]);
         $url = catalogue::get_catalogue_url();
-        $title = get_string('catalogue', 'local_slxdcatalogue');
-        self::setup($url, 'local-slxdcatalogue-catalogue', $title, false);
+        $canonical = $filters ? $url : self::get_page_url($url, $page);
+        $heading = get_string('catalogue', 'local_slxdcatalogue');
+        $title = self::get_page_title($heading, $page);
+        self::setup($canonical, 'local-slxdcatalogue-catalogue', $title, false);
         seo::set_page($title, get_string(
             'catalogue_description',
             'local_slxdcatalogue',
             format_string(get_site()->fullname, true)
-        ), $url, null, [seo::get_list_schema($entries)]);
+        ), $canonical, null, [seo::get_list_schema($pageentries, $page * $perpage + 1)]);
 
         $areaoptions = [];
         foreach ($areas as $option) {
@@ -136,17 +150,21 @@ final class page {
         }
         $hasitineraries = (bool) catalogue::get_entries(['type' => catalogue::TYPE_ITINERARY]);
         $data = [
-            'heading' => $title,
+            'heading' => $heading,
             'actionurl' => $url->out_omit_querystring(),
             'areaoptions' => $areaoptions,
             'hasareaoptions' => count($areaoptions) > 1 && get_config('local_slxdcatalogue', 'enableareas'),
             'typeoptions' => $typeoptions,
             'hastypeoptions' => $hasitineraries,
             'filtered' => $area !== null || $type !== '',
-            'entries' => array_values(array_map([template_data::class, 'card'], $entries)),
+            'entries' => array_values(array_map([template_data::class, 'card'], $pageentries)),
             'hasentries' => (bool) $entries,
             'count' => get_string('entriescount', 'local_slxdcatalogue', count($entries)),
+            'pagingbar' => self::get_paging_bar(count($entries), $page, $perpage, new url($url, $filters)),
         ];
+        if ($data['hasareaoptions'] || $data['hastypeoptions']) {
+            $PAGE->requires->js_call_amd('local_slxdcatalogue/filters', 'init');
+        }
         $html = $OUTPUT->header();
         $html .= $OUTPUT->render_from_template('local_slxdcatalogue/catalogue', $data);
         $html .= $OUTPUT->footer();
@@ -157,9 +175,10 @@ final class page {
      * The page of an area: its entries, its description and its subareas.
      *
      * @param string $slug
+     * @param int $page Page of the entries, from 0.
      * @return array
      */
-    public static function area(string $slug): array {
+    public static function area(string $slug, int $page = 0): array {
         global $OUTPUT, $PAGE;
         self::start();
         $area = get_config('local_slxdcatalogue', 'enableareas') ? catalogue::get_area_by_slug($slug) : null;
@@ -168,9 +187,15 @@ final class page {
         }
         $areas = catalogue::get_areas();
         $entries = catalogue::get_entries(['categoryid' => $area['id']]);
+        $perpage = self::get_perpage();
+        $pageentries = self::get_page_entries($entries, $page, $perpage);
+        if ($pageentries === null) {
+            return self::not_found();
+        }
 
         $url = new url($area['url']);
-        self::setup($url, 'local-slxdcatalogue-area', $area['name']);
+        $title = self::get_page_title($area['name'], $page);
+        self::setup(self::get_page_url($url, $page), 'local-slxdcatalogue-area', $title);
         $PAGE->navbar->add($area['name']);
         $description = seo::plain($area['description']);
         if ($description === '') {
@@ -179,7 +204,9 @@ final class page {
                 'site' => seo::plain(format_string(get_site()->fullname, true)),
             ]);
         }
-        seo::set_page($area['name'], $description, $url, null, [seo::get_list_schema($entries)]);
+        seo::set_page($title, $description, self::get_page_url($url, $page), null, [
+            seo::get_list_schema($pageentries, $page * $perpage + 1),
+        ]);
 
         $subareas = array_values(array_filter($areas, fn($a) => $a['parentid'] === $area['id']));
         $data = [
@@ -187,9 +214,10 @@ final class page {
             'description' => $area['description'],
             'subareas' => $subareas,
             'hassubareas' => (bool) $subareas,
-            'entries' => array_values(array_map([template_data::class, 'card'], $entries)),
+            'entries' => array_values(array_map([template_data::class, 'card'], $pageentries)),
             'hasentries' => (bool) $entries,
             'count' => get_string('entriescount', 'local_slxdcatalogue', count($entries)),
+            'pagingbar' => self::get_paging_bar(count($entries), $page, $perpage, $url),
             'catalogueurl' => get_config('local_slxdcatalogue', 'enablelisting') ?
                 catalogue::get_catalogue_url()->out(false) : null,
         ];
@@ -286,6 +314,75 @@ final class page {
         ]);
         $html .= $OUTPUT->footer();
         return ['status' => 404, 'html' => $html];
+    }
+
+    /**
+     * Entries per page of the listings (0: all of them on one page).
+     *
+     * @return int
+     */
+    private static function get_perpage(): int {
+        $perpage = get_config('local_slxdcatalogue', 'perpage');
+        return $perpage === false ? self::PERPAGE : max(0, (int) $perpage);
+    }
+
+    /**
+     * The entries of a page of a listing.
+     *
+     * The first page always exists, even with no entries; another page exists only if it has entries.
+     *
+     * @param entry[] $entries All the entries of the listing.
+     * @param int $page From 0.
+     * @param int $perpage 0: all the entries are on the first page.
+     * @return entry[]|null Null if the page does not exist.
+     */
+    private static function get_page_entries(array $entries, int $page, int $perpage): ?array {
+        if ($page < 0 || ($page > 0 && (!$perpage || $page * $perpage >= count($entries)))) {
+            return null;
+        }
+        return $perpage ? array_slice($entries, $page * $perpage, $perpage, true) : $entries;
+    }
+
+    /**
+     * Address of a page of a listing: the first one has no page parameter.
+     *
+     * @param url $url Address of the listing.
+     * @param int $page From 0.
+     * @return url
+     */
+    private static function get_page_url(url $url, int $page): url {
+        return $page ? new url($url, ['page' => $page]) : $url;
+    }
+
+    /**
+     * Title of a page of a listing: from the second page on, it says which page it is.
+     *
+     * @param string $title Title of the listing.
+     * @param int $page From 0.
+     * @return string
+     */
+    private static function get_page_title(string $title, int $page): string {
+        if (!$page) {
+            return $title;
+        }
+        return get_string('pagetitle', 'local_slxdcatalogue', (object) ['title' => $title, 'page' => $page + 1]);
+    }
+
+    /**
+     * Links to the pages of a listing ('' if it fits on one page).
+     *
+     * @param int $total Number of entries of the listing.
+     * @param int $page Current page, from 0.
+     * @param int $perpage
+     * @param url $url Address of the listing, with its filters.
+     * @return string HTML.
+     */
+    private static function get_paging_bar(int $total, int $page, int $perpage, url $url): string {
+        global $OUTPUT;
+        if (!$perpage || $total <= $perpage) {
+            return '';
+        }
+        return $OUTPUT->paging_bar($total, $page, $perpage, $url);
     }
 
     /**

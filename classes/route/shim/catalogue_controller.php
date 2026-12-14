@@ -82,7 +82,7 @@ class catalogue_controller {
         pathtypes: [new path_parameter(name: 'slug', type: \core\param::ALPHANUMEXT)],
     )]
     public function area(ServerRequestInterface $request, ResponseInterface $response, string $slug): ResponseInterface {
-        return $this->respond($response, page::area($slug));
+        return $this->respond($response, page::area($slug, (int) ($request->getQueryParams()['page'] ?? 0)));
     }
 
     /**

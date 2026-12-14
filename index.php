@@ -30,5 +30,6 @@ require((is_file(__DIR__ . '/../../config.php') || empty($_SERVER['DOCUMENT_ROOT
 
 \local_slxdcatalogue\local\page::send(\local_slxdcatalogue\local\page::catalogue(
     optional_param('area', '', PARAM_ALPHANUMEXT),
-    optional_param('type', '', PARAM_ALPHA)
+    optional_param('type', '', PARAM_ALPHA),
+    optional_param('page', 0, PARAM_INT)
 ));

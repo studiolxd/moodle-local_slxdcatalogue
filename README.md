@@ -53,6 +53,13 @@ shown. "Show instructors" turns them off in the whole catalogue, and the course 
   itinerary has a meta link enrolment pointing to the itinerary course. Selling the itinerary course enrols the buyer in
   all of them.
 
+The listing and the area pages show 12 courses per page by default (setting *Courses per page*; 0 shows all of them on
+one page), with links to the other pages at the bottom. A page after the last one is not found.
+
+The filters of the listing apply as soon as they change: the results are replaced without leaving the page, the focus
+stays on the filter, the address follows the filters (Back and Forward work) and screen readers hear the new number of
+results. Without JavaScript the form keeps its Filter button.
+
 ## Price and main button
 
 The price is the cheapest open paid enrolment of the course: `enrol_fee`, or `enrol_gwpayments` ("Payments with discounts", with discount coupons); a self enrolment shows "Free". With coupons enabled, **Buy** leads to the enrolment page, where the coupon is entered before paying. The main button,
@@ -113,7 +120,8 @@ If Moodle is in a subdirectory, add it to both sides.
 ## Search engines
 
 Each page has a description, Open Graph and Twitter tags and JSON-LD data (`Course` with its provider, duration and offer;
-`ItemList` for listings). Moodle prints the canonical link. `/local/slxdcatalogue/sitemap.php` is a sitemap of the
+`ItemList` for listings). Moodle prints the canonical link: each page of a listing is its own canonical address
+(`?page=1` is the second page), and a filtered listing points to the whole catalogue. `/local/slxdcatalogue/sitemap.php` is a sitemap of the
 catalogue for `robots.txt` or Search Console. With *Force users to log in* the catalogue is not public.
 
 ## API
@@ -143,9 +151,9 @@ Every page visitors see is a Mustache template, so a theme can change all of it 
 
 | Template | Content |
 |---|---|
-| `catalogue` | Listing: heading, filters, results. |
+| `catalogue` | Listing: heading, filters, results and links to the other pages. |
 | `filters`, `filters_form` | Area and type filters of the listing. |
-| `area` | Area page: description, subareas, results. |
+| `area` | Area page: description, subareas, results and links to the other pages. |
 | `course`, `itinerary` | Course and itinerary pages, made of `entry_header` and `entry_sections` (and `card` for the courses of an itinerary). |
 | `entry_header` | Name, subtitle, facts, price, main button (with the data attributes of Moodle's payment window) and image. |
 | `entry_sections` | Summary, description, objectives, programme and instructors. |
@@ -154,6 +162,11 @@ Every page visitors see is a Mustache template, so a theme can change all of it 
 
 The templates use Bootstrap classes only; `styles.css` just sets the image ratios. The page layout comes from the theme
 (setting "Page layout"). The head tags for search engines are not HTML of the page and are not templates.
+
+For the filters to apply without the button, an override of `catalogue` must keep the container with the class
+`local-slxdcatalogue-catalogue`, the form with `role="search"` as a child of it (or inside a child of it), the results after
+it, and the heading with the number of results with the id `local-slxdcatalogue-results`. Otherwise the form works with
+its button, as without JavaScript.
 
 ## License
 
