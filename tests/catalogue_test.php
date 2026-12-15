@@ -237,6 +237,22 @@ final class catalogue_test extends \advanced_testcase {
         $this->assertStringContainsString('"@type":"Course"', seo::get_head_html());
     }
 
+    public function test_blank_text_fields_are_empty(): void {
+        $this->resetAfterTest();
+        $course = $this->create_course(['publish' => 1], [
+            'fullname' => 'Derecho bancario',
+            'customfield_' . fields::shortname('description') . '_editor' => ['text' => '<p>Texto</p>', 'format' => FORMAT_HTML],
+            'customfield_' . fields::shortname('objectives') . '_editor' => ['text' => '<p><br></p>', 'format' => FORMAT_HTML],
+            'customfield_' . fields::shortname('content') . '_editor' => ['text' => '<p>&nbsp; </p>', 'format' => FORMAT_HTML],
+        ]);
+        $entry = catalogue::get_entry((int) $course->id);
+        $this->assertStringContainsString('Texto', $entry->description);
+        $this->assertSame('', $entry->objectives);
+        $this->assertSame('', $entry->content);
+        $this->assertTrue(\local_slxdcatalogue\local\loader::is_blank_html('<p></p>'));
+        $this->assertFalse(\local_slxdcatalogue\local\loader::is_blank_html('<p><img src="a.png" alt=""></p>'));
+    }
+
     public function test_urls_with_prefix(): void {
         $this->resetAfterTest();
         $course = $this->create_course(['publish' => 1], ['fullname' => 'Derecho bancario']);

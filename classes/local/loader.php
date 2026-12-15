@@ -208,7 +208,7 @@ final class loader {
                             $data->get('id')
                         );
                     }
-                    $values[$courseid][$key] = $text === '' ? '' :
+                    $values[$courseid][$key] = self::is_blank_html($text) ? '' :
                         format_text($text, $data->get('valueformat'), ['context' => $context]);
                 } else {
                     $values[$courseid][$key] = $data->get_value();
@@ -477,5 +477,17 @@ final class loader {
             ];
         }
         return $areas;
+    }
+
+    /**
+     * Whether an editor's text has nothing to show: no text and no image. An editor emptied by hand may keep empty
+     * paragraphs or line breaks (<p><br></p>, <p>&nbsp;</p>), which would show a section's title with nothing below.
+     *
+     * @param string $html
+     * @return bool
+     */
+    public static function is_blank_html(string $html): bool {
+        $text = html_entity_decode(strip_tags($html, '<img>'), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        return trim(str_replace("\u{00A0}", ' ', $text)) === '';
     }
 }

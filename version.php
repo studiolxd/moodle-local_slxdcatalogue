@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_slxdcatalogue';
-$plugin->version   = 2026121500;
+$plugin->version   = 2026121501;
 $plugin->requires  = 2025041400; // Moodle 5.0.
 $plugin->supported = [500, 503]; // Moodle 5.0 to Moodle 5.3.
 $plugin->maturity  = MATURITY_ALPHA;
-$plugin->release   = '0.2.0';
+$plugin->release   = '0.2.1';
