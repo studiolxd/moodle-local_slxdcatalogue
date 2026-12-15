@@ -17,7 +17,7 @@
 {{!
     @template local_slxdcatalogue/filters
 
-    Filters of the catalogue listing. See local_slxdcatalogue/catalogue for the context.
+    Search and filters of the catalogue listing (the search is always there). See local_slxdcatalogue/catalogue for the context.
 
     Example context (json):
     {
@@ -28,5 +28,4 @@
         "filtered": false
     }
 }}
-{{#hasareaoptions}}{{> local_slxdcatalogue/filters_form }}{{/hasareaoptions}}
-{{^hasareaoptions}}{{#hastypeoptions}}{{> local_slxdcatalogue/filters_form }}{{/hastypeoptions}}{{/hasareaoptions}}
+{{> local_slxdcatalogue/filters_form }}

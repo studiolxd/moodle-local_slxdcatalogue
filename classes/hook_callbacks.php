@@ -16,6 +16,7 @@
 
 namespace local_slxdcatalogue;
 
+use core\url;
 use local_slxdcatalogue\local\fields;
 use local_slxdcatalogue\local\seo;
 use local_slxdcatalogue\local\slug;
@@ -87,9 +88,66 @@ final class hook_callbacks {
         if (during_initial_install() || CLI_SCRIPT || AJAX_SCRIPT) {
             return;
         }
-        if (self::redirects_to_catalogue((string) ($SCRIPT ?? ''), (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'))) {
+        $script = (string) ($SCRIPT ?? '');
+        $method = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
+        if (self::redirects_to_catalogue($script, $method)) {
             redirect(catalogue::get_catalogue_url());
         }
+        $target = self::get_course_page_redirect($script, $method, $_GET);
+        if ($target) {
+            \local_slxdcatalogue\local\page::send(['status' => 301, 'location' => $target->out(false)]);
+        }
+    }
+
+    /**
+     * Where a request to one of Moodle's course pages goes instead, with the setting "Replace Moodle's course pages"
+     * on: the list of categories (/course/index.php) to the catalogue, or to the page of the category's area; the
+     * course information (/course/info.php) to the page of the entry, or to the catalogue if it is not published; the
+     * course search (/course/search.php) to the catalogue with the same words. Only GET requests, and not for those
+     * who can open Moodle's pages (local/slxdcatalogue:viewcoursepages: managers and course creators), who manage the
+     * courses from them. The searches by tag, block or activity type stay in Moodle.
+     *
+     * @param string $script Script requested, from the web root.
+     * @param string $method HTTP method.
+     * @param array $params Query parameters of the request.
+     * @return url|null The catalogue's page, or null to stay.
+     */
+    public static function get_course_page_redirect(string $script, string $method, array $params): ?url {
+        $scripts = ['/course/index.php', '/course/info.php', '/course/search.php'];
+        if (!in_array($script, $scripts, true) || $method !== 'GET' || !get_config('local_slxdcatalogue', 'replacecoursepages')) {
+            return null;
+        }
+        if (has_capability('local/slxdcatalogue:viewcoursepages', \core\context\system::instance())) {
+            return null;
+        }
+        $listing = get_config('local_slxdcatalogue', 'enablelisting') ? catalogue::get_catalogue_url() : null;
+        $param = fn(string $name): string => is_scalar($params[$name] ?? null) ? trim((string) $params[$name]) : '';
+
+        if ($script === '/course/index.php') {
+            $categoryid = (int) $param('categoryid');
+            $areas = get_config('local_slxdcatalogue', 'enableareas') ? catalogue::get_areas() : [];
+            return isset($areas[$categoryid]) ? catalogue::get_area_url($areas[$categoryid]['slug']) : $listing;
+        }
+
+        if ($script === '/course/info.php') {
+            $entry = null;
+            if ((int) $param('id')) {
+                $entry = catalogue::get_entry((int) $param('id'));
+            } else if ($param('name') !== '') {
+                global $DB;
+                $courseid = $DB->get_field('course', 'id', ['shortname' => $param('name')]);
+                $entry = $courseid ? catalogue::get_entry((int) $courseid) : null;
+            }
+            return $entry ? catalogue::get_url($entry) : $listing;
+        }
+
+        foreach (['blocklist', 'modulelist', 'tagid'] as $name) {
+            if ($param($name) !== '') {
+                return null;
+            }
+        }
+        $search = $param('search') !== '' ? $param('search') : $param('q');
+        return $listing && $search !== '' ? new url($listing, ['q' => $search]) : $listing;
     }
 
     /**

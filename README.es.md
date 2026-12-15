@@ -61,6 +61,9 @@ Los filtros del listado se aplican en cuanto cambian: los resultados se sustituy
 en el filtro, la dirección sigue a los filtros (Atrás y Adelante funcionan) y los lectores de pantalla oyen el nuevo número
 de resultados. Sin JavaScript el formulario conserva su botón Filtrar.
 
+Sobre los filtros, un buscador (`?q=`): encuentra las fichas que tienen todas las palabras en el nombre, el subtítulo, el
+resumen o la descripción, sin distinguir mayúsculas ni acentos. Se aplica igual, en una pausa al escribir.
+
 ## Precio y botón principal
 
 El precio es la matrícula de pago abierta más barata del curso: `enrol_fee`, o `enrol_gwpayments` (con cupones de descuento); con autoinscripción se muestra «Gratis». Con los cupones activados, **Comprar** lleva a la página de matriculación, donde se introduce el cupón antes de pagar. El
@@ -116,6 +119,10 @@ Si Moodle está en un subdirectorio, añádelo a los dos lados.
 ## Portada
 
 - **Catálogo como portada** lleva a los visitantes sin sesión de la página principal al catálogo.
+- **Sustituir las páginas de cursos de Moodle** lleva la lista de categorías (`/course/index.php`) al catálogo o al área
+  de la categoría, la información de un curso (`/course/info.php`) a su ficha y la búsqueda de cursos
+  (`/course/search.php`) al buscador del catálogo, con una redirección permanente. Quien tiene el permiso
+  `local/slxdcatalogue:viewcoursepages` (gestores y creadores de cursos) sigue viendo las páginas de Moodle.
 - Los usuarios pueden tener el catálogo como página de inicio (*Página de inicio por defecto*, o en sus preferencias).
 - El tema puede mostrar el catálogo donde quiera con la API.
 
@@ -131,7 +138,7 @@ catálogo para `robots.txt` o Search Console. Con *Forzar a los usuarios a ident
 ```php
 use local_slxdcatalogue\catalogue;
 
-$entries = catalogue::get_entries(['featured' => true, 'limit' => 3]); // Filtros: categoryid, type, featured, comingsoon, ids, limit.
+$entries = catalogue::get_entries(['featured' => true, 'limit' => 3]); // Filtros: categoryid, type, featured, comingsoon, ids, search, limit.
 $entry = catalogue::get_entry_by_slug('mi-curso');
 $url = catalogue::get_url($entry);
 $card = \local_slxdcatalogue\output\template_data::card($entry); // Contexto de la plantilla local_slxdcatalogue/card.
@@ -154,7 +161,7 @@ Todas las páginas que ven los visitantes son plantillas Mustache, así que el t
 | Plantilla | Contenido |
 |---|---|
 | `catalogue` | Listado: título, filtros, resultados y enlaces a las demás páginas. |
-| `filters`, `filters_form` | Filtros de área y tipo del listado. |
+| `filters`, `filters_form` | Buscador y filtros de área y tipo del listado. |
 | `area` | Página de área: descripción, subáreas, resultados y enlaces a las demás páginas. |
 | `course`, `itinerary` | Fichas de curso e itinerario, hechas con `entry_header` y `entry_sections` (y `card` para los cursos de un itinerario). |
 | `entry_header` | Nombre, subtítulo, datos, precio, botón principal (con los atributos de la ventana de pago de Moodle) e imagen. |

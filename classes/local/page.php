@@ -100,9 +100,10 @@ final class page {
      * @param string $areaslug
      * @param string $type
      * @param int $page Page of the results, from 0.
+     * @param string $search Words to search for.
      * @return array
      */
-    public static function catalogue(string $areaslug = '', string $type = '', int $page = 0): array {
+    public static function catalogue(string $areaslug = '', string $type = '', int $page = 0, string $search = ''): array {
         global $OUTPUT, $PAGE;
         self::start();
         if (!get_config('local_slxdcatalogue', 'enablelisting')) {
@@ -112,7 +113,12 @@ final class page {
         $areas = catalogue::get_areas();
         $area = $areaslug !== '' ? catalogue::get_area_by_slug($areaslug) : null;
         $type = in_array($type, [catalogue::TYPE_COURSE, catalogue::TYPE_ITINERARY], true) ? $type : '';
-        $entries = catalogue::get_entries(array_filter(['categoryid' => $area['id'] ?? 0, 'type' => $type]));
+        $search = trim(\core_text::substr($search, 0, 100));
+        $entries = catalogue::get_entries(array_filter([
+            'categoryid' => $area['id'] ?? 0,
+            'type' => $type,
+            'search' => $search,
+        ]));
         $perpage = self::get_perpage();
         $pageentries = self::get_page_entries($entries, $page, $perpage);
         if ($pageentries === null) {
@@ -120,7 +126,7 @@ final class page {
         }
 
         // Filtered results have the canonical address of the whole catalogue, as before there were pages.
-        $filters = array_filter(['area' => $area['slug'] ?? '', 'type' => $type]);
+        $filters = array_filter(['area' => $area['slug'] ?? '', 'type' => $type, 'q' => $search]);
         $url = catalogue::get_catalogue_url();
         $canonical = $filters ? $url : self::get_page_url($url, $page);
         $heading = get_string('catalogue', 'local_slxdcatalogue');
@@ -156,15 +162,16 @@ final class page {
             'hasareaoptions' => count($areaoptions) > 1 && get_config('local_slxdcatalogue', 'enableareas'),
             'typeoptions' => $typeoptions,
             'hastypeoptions' => $hasitineraries,
-            'filtered' => $area !== null || $type !== '',
+            'search' => $search,
+            'filtered' => $area !== null || $type !== '' || $search !== '',
             'entries' => array_values(array_map([template_data::class, 'card'], $pageentries)),
             'hasentries' => (bool) $entries,
+            'emptymessage' => $search !== '' ? get_string('nosearchresults', 'local_slxdcatalogue', $search)
+                : get_string('noentries', 'local_slxdcatalogue'),
             'count' => get_string('entriescount', 'local_slxdcatalogue', count($entries)),
             'pagingbar' => self::get_paging_bar(count($entries), $page, $perpage, new url($url, $filters)),
         ];
-        if ($data['hasareaoptions'] || $data['hastypeoptions']) {
-            $PAGE->requires->js_call_amd('local_slxdcatalogue/filters', 'init');
-        }
+        $PAGE->requires->js_call_amd('local_slxdcatalogue/filters', 'init');
         $html = $OUTPUT->header();
         $html .= $OUTPUT->render_from_template('local_slxdcatalogue/catalogue', $data);
         $html .= $OUTPUT->footer();

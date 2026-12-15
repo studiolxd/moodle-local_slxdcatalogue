@@ -39,7 +39,8 @@ final class catalogue {
      * Published entries, in catalogue order.
      *
      * @param array $filters Optional: categoryid (int, subcategories included), type (one of the TYPE_ constants),
-     *     featured (bool), comingsoon (bool), ids (int[]), limit (int).
+     *     featured (bool), comingsoon (bool), ids (int[]), search (string: every word in the name, the subtitle, the
+     *     summary or the description, without case nor accents), limit (int).
      * @return entry[] Keyed by course id.
      */
     public static function get_entries(array $filters = []): array {
@@ -61,6 +62,18 @@ final class catalogue {
         if (isset($filters['ids'])) {
             $ids = array_flip(array_map('intval', (array) $filters['ids']));
             $entries = array_filter($entries, fn(entry $e) => isset($ids[$e->id]));
+        }
+        if (isset($filters['search']) && trim((string) $filters['search']) !== '') {
+            $words = preg_split('/\s+/u', self::normalise((string) $filters['search']), -1, PREG_SPLIT_NO_EMPTY);
+            $entries = array_filter($entries, function (entry $e) use ($words): bool {
+                $text = self::normalise(implode(' ', [$e->fullname, $e->subtitle, $e->summary, $e->description]));
+                foreach ($words as $word) {
+                    if (!str_contains($text, $word)) {
+                        return false;
+                    }
+                }
+                return true;
+            });
         }
         if (!empty($filters['limit'])) {
             $entries = array_slice($entries, 0, (int) $filters['limit'], true);
@@ -200,6 +213,17 @@ final class catalogue {
             return null;
         }
         return '/' . trim($prefix, '/') . '/';
+    }
+
+    /**
+     * Text to search in: plain, lower case and without accents («Diseño» and «diseno» match).
+     *
+     * @param string $text Text or HTML.
+     * @return string
+     */
+    private static function normalise(string $text): string {
+        $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        return \core_text::strtolower(\core_text::specialtoascii($text));
     }
 
     /**

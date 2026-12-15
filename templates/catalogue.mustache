@@ -17,7 +17,7 @@
 {{!
     @template local_slxdcatalogue/catalogue
 
-    Catalogue listing with its filters and, if the results do not fit on one page, the links to the other pages.
+    Catalogue listing with its search, its filters and, if the results do not fit on one page, the links to the other pages.
 
     Example context (json):
     {
@@ -27,8 +27,10 @@
         "areaoptions": [{"value": "civil", "label": "Civil", "selected": true}],
         "hastypeoptions": true,
         "typeoptions": [{"value": "course", "label": "Cursos", "selected": false}],
+        "search": "",
         "filtered": true,
         "count": "1 resultado",
+        "emptymessage": "Aún no hay cursos aquí.",
         "hasentries": true,
         "entries": [{"fullname": "Derecho bancario", "url": "https://example.com/cursos/derecho-bancario"}],
         "pagingbar": ""
@@ -44,5 +46,5 @@
     </ul>
     {{#pagingbar}}<div class="mt-4">{{{pagingbar}}}</div>{{/pagingbar}}
     {{/hasentries}}
-    {{^hasentries}}<p>{{#str}} noentries, local_slxdcatalogue {{/str}}</p>{{/hasentries}}
+    {{^hasentries}}<p>{{emptymessage}}</p>{{/hasentries}}
 </div>

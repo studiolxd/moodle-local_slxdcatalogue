@@ -22,6 +22,7 @@
     Example context (json):
     {
         "actionurl": "https://example.com/cursos/",
+        "search": "",
         "hasareaoptions": true,
         "areaoptions": [{"value": "civil", "label": "Civil", "selected": false}],
         "hastypeoptions": true,
@@ -31,6 +32,11 @@
 }}
 <form method="get" action="{{actionurl}}" class="row g-3 align-items-end mb-4" role="search"
     aria-label="{{#str}} filters, local_slxdcatalogue {{/str}}">
+    <div class="col-12">
+        <label for="local-slxdcatalogue-search" class="visually-hidden">{{#str}} search, local_slxdcatalogue {{/str}}</label>
+        <input type="search" id="local-slxdcatalogue-search" name="q" value="{{search}}" class="form-control"
+            placeholder="{{#str}} searchplaceholder, local_slxdcatalogue {{/str}}" maxlength="100" autocomplete="off">
+    </div>
     {{#hasareaoptions}}
     <div class="col-sm-auto">
         <label for="local-slxdcatalogue-area" class="form-label">{{#str}} area, local_slxdcatalogue {{/str}}</label>

@@ -201,6 +201,12 @@ if ($hassiteconfig) {
             new lang_string('frontpageredirect_desc', $plugin),
             0
         ));
+        $settings->add(new admin_setting_configcheckbox(
+            "{$plugin}/replacecoursepages",
+            new lang_string('replacecoursepages', $plugin),
+            new lang_string('replacecoursepages_desc', $plugin),
+            0
+        ));
         $settings->add(new admin_setting_configtext(
             "{$plugin}/providername",
             new lang_string('providername', $plugin),

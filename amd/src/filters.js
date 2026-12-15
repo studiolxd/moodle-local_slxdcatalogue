@@ -17,9 +17,9 @@
  * Filters of the catalogue listing that apply as soon as they change, without leaving the page.
  *
  * Without JavaScript the form works as it is, with its button. With it, the button is hidden and a change of a filter
- * loads the same address the form would open and puts its results in place of the current ones: the page does not
- * change, so the focus stays on the filter (WCAG 3.2.2). The address of the browser follows the filters, and a live
- * region reads the new number of results.
+ * (or a pause while typing in the search) loads the same address the form would open and puts its results in place of
+ * the current ones: the page does not change, so the focus stays on the filter (WCAG 3.2.2). The address of the browser
+ * follows the filters, and a live region reads the new number of results.
  *
  * The results are everything in the catalogue container after the filters (the number of results, the cards and the
  * links to the other pages), so themes that override the templates keep this as long as the container and the form
@@ -34,12 +34,14 @@ const CONTAINER = '.local-slxdcatalogue-catalogue';
 const FORM = 'form[role="search"]';
 const COUNT = '#local-slxdcatalogue-results';
 const DELAY = 250;
+const TYPING_DELAY = 400;
 
 let container = null;
 let form = null;
 let status = null;
 let timer = null;
 let controller = null;
+let current = '';
 
 /**
  * The child of the container that holds the form: what comes after it are the results.
@@ -118,6 +120,10 @@ const showResults = (doc) => {
  * @param {boolean} push Whether to add the address to the history of the browser.
  */
 const load = async(url, push) => {
+    if (url === current) {
+        return;
+    }
+    current = url;
     if (controller) {
         controller.abort();
     }
@@ -126,6 +132,7 @@ const load = async(url, push) => {
     try {
         const response = await fetch(url, {signal: controller.signal, credentials: 'same-origin'});
         if (!response.ok) {
+            current = '';
             window.location.assign(url);
             return;
         }
@@ -156,6 +163,9 @@ const setFiltersFromUrl = () => {
             select.value = '';
         }
     });
+    form.querySelectorAll('input[name]').forEach((input) => {
+        input.value = params.get(input.name) ?? '';
+    });
 };
 
 /**
@@ -179,10 +189,18 @@ export const init = () => {
         button.classList.add('d-none');
     }
 
+    current = getUrl();
     form.addEventListener('change', () => {
         // Some browsers change a closed select with each arrow key: wait for the last one.
         clearTimeout(timer);
         timer = setTimeout(() => load(getUrl(), true), DELAY);
+    });
+    // The search, while typing: after a pause, so that each key does not load a page.
+    form.addEventListener('input', (event) => {
+        if (event.target.matches('input[name]')) {
+            clearTimeout(timer);
+            timer = setTimeout(() => load(getUrl(), true), TYPING_DELAY);
+        }
     });
     form.addEventListener('submit', (event) => {
         event.preventDefault();

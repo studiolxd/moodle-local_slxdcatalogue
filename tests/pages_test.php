@@ -197,6 +197,70 @@ final class pages_test extends \advanced_testcase {
         $this->assertFalse(hook_callbacks::redirects_to_catalogue('/index.php', 'GET'));
     }
 
+    public function test_catalogue_search(): void {
+        $this->resetAfterTest();
+        $this->create_course(['publish' => 1, 'subtitle' => 'Para equipos de formación'], ['fullname' => 'Diseño instruccional']);
+        $this->create_course(['publish' => 1], ['fullname' => 'Articulate Rise', 'summary' => 'Cursos con DISEÑO adaptable']);
+        $this->create_course(['publish' => 1], ['fullname' => 'Moodle']);
+
+        $this->assertCount(2, catalogue::get_entries(['search' => 'diseno']));
+        $this->assertCount(1, catalogue::get_entries(['search' => 'diseño  equipos']));
+        $this->assertCount(0, catalogue::get_entries(['search' => 'diseño moodle']));
+        $this->assertCount(3, catalogue::get_entries(['search' => '  ']));
+
+        $result = page::catalogue('', '', 0, 'rise');
+        $this->assertStringContainsString('Articulate Rise', $result['html']);
+        $this->assertStringNotContainsString('>Moodle<', $result['html']);
+        $this->assertStringContainsString('value="rise"', $result['html']);
+
+        $result = page::catalogue('', '', 0, 'nada');
+        $this->assertStringContainsString(get_string('nosearchresults', 'local_slxdcatalogue', 'nada'), $result['html']);
+    }
+
+    public function test_course_pages_redirection(): void {
+        $this->resetAfterTest();
+        $category = $this->getDataGenerator()->create_category();
+        $published = $this->create_course(['publish' => 1, 'slug' => 'publicado'], ['category' => $category->id]);
+        $private = $this->create_course([], ['shortname' => 'privado']);
+        $catalogueurl = catalogue::get_catalogue_url()->out(false);
+        $redirect = fn(string $script, array $params = [], string $method = 'GET'): ?string =>
+            hook_callbacks::get_course_page_redirect($script, $method, $params)?->out(false);
+
+        $this->assertNull($redirect('/course/index.php'));
+
+        set_config('replacecoursepages', 1, 'local_slxdcatalogue');
+        $this->assertSame($catalogueurl, $redirect('/course/index.php'));
+        $this->assertNull($redirect('/course/index.php', [], 'POST'));
+        $this->assertNull($redirect('/course/view.php', ['id' => $published->id]));
+        $areaurl = catalogue::get_area_url(catalogue::get_areas()[$category->id]['slug'])->out(false);
+        $this->assertSame($areaurl, $redirect('/course/index.php', ['categoryid' => $category->id]));
+        $this->assertSame($catalogueurl, $redirect('/course/index.php', ['categoryid' => 999999]));
+        $entryurl = catalogue::get_url(catalogue::get_entry($published->id))->out(false);
+        $this->assertSame($entryurl, $redirect('/course/info.php', ['id' => $published->id]));
+        $this->assertSame($catalogueurl, $redirect('/course/info.php', ['id' => $private->id]));
+        $this->assertSame($catalogueurl, $redirect('/course/info.php', ['name' => 'privado']));
+        $this->assertSame(
+            (new \core\url($catalogueurl, ['q' => 'diseño']))->out(false),
+            $redirect('/course/search.php', ['search' => 'diseño'])
+        );
+        $this->assertSame($catalogueurl, $redirect('/course/search.php'));
+        $this->assertNull($redirect('/course/search.php', ['tagid' => 3]));
+
+        // Areas off: the categories go to the catalogue.
+        set_config('enableareas', 0, 'local_slxdcatalogue');
+        $this->assertSame($catalogueurl, $redirect('/course/index.php', ['categoryid' => $category->id]));
+
+        // Those who manage the courses keep Moodle's pages.
+        $this->setAdminUser();
+        $this->assertNull($redirect('/course/index.php'));
+        $creator = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->role_assign('coursecreator', $creator->id);
+        $this->setUser($creator);
+        $this->assertNull($redirect('/course/info.php', ['id' => $published->id]));
+        $this->setUser($this->getDataGenerator()->create_user());
+        $this->assertSame($entryurl, $redirect('/course/info.php', ['id' => $published->id]));
+    }
+
     public function test_web_service(): void {
         $this->resetAfterTest();
         $category = $this->getDataGenerator()->create_category();

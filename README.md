@@ -60,6 +60,9 @@ The filters of the listing apply as soon as they change: the results are replace
 stays on the filter, the address follows the filters (Back and Forward work) and screen readers hear the new number of
 results. Without JavaScript the form keeps its Filter button.
 
+Above the filters, a search (`?q=`): it finds the entries with every word in the name, the subtitle, the summary or the
+description, without case nor accents. It applies in the same way, on a pause while typing.
+
 ## Price and main button
 
 The price is the cheapest open paid enrolment of the course: `enrol_fee`, or `enrol_gwpayments` ("Payments with discounts", with discount coupons); a self enrolment shows "Free". With coupons enabled, **Buy** leads to the enrolment page, where the coupon is entered before paying. The main button,
@@ -114,6 +117,10 @@ If Moodle is in a subdirectory, add it to both sides.
 ## Home page
 
 - **Catalogue as the home page** sends visitors without a session from the site home page to the catalogue.
+- **Replace Moodle's course pages** sends the list of categories (`/course/index.php`) to the catalogue or to the
+  category's area, a course's information (`/course/info.php`) to its page and the course search (`/course/search.php`)
+  to the catalogue's search, with a permanent redirection. Those with the capability
+  `local/slxdcatalogue:viewcoursepages` (managers and course creators) keep Moodle's pages.
 - Users can choose the catalogue as their default home page (*Default home page for users*, or their preferences).
 - Themes can show the catalogue anywhere with the API.
 
@@ -129,7 +136,7 @@ catalogue for `robots.txt` or Search Console. With *Force users to log in* the c
 ```php
 use local_slxdcatalogue\catalogue;
 
-$entries = catalogue::get_entries(['featured' => true, 'limit' => 3]); // Filters: categoryid, type, featured, comingsoon, ids, limit.
+$entries = catalogue::get_entries(['featured' => true, 'limit' => 3]); // Filters: categoryid, type, featured, comingsoon, ids, search, limit.
 $entry = catalogue::get_entry_by_slug('my-course');
 $url = catalogue::get_url($entry);
 $card = \local_slxdcatalogue\output\template_data::card($entry); // Context of the local_slxdcatalogue/card template.
@@ -152,7 +159,7 @@ Every page visitors see is a Mustache template, so a theme can change all of it 
 | Template | Content |
 |---|---|
 | `catalogue` | Listing: heading, filters, results and links to the other pages. |
-| `filters`, `filters_form` | Area and type filters of the listing. |
+| `filters`, `filters_form` | Search and area and type filters of the listing. |
 | `area` | Area page: description, subareas, results and links to the other pages. |
 | `course`, `itinerary` | Course and itinerary pages, made of `entry_header` and `entry_sections` (and `card` for the courses of an itinerary). |
 | `entry_header` | Name, subtitle, facts, price, main button (with the data attributes of Moodle's payment window) and image. |
