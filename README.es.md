@@ -62,7 +62,9 @@ en el filtro, la dirección sigue a los filtros (Atrás y Adelante funcionan) y 
 de resultados. Sin JavaScript el formulario conserva su botón Filtrar.
 
 Sobre los filtros, un buscador (`?q=`): encuentra las fichas que tienen todas las palabras en el nombre, el subtítulo, el
-resumen o la descripción, sin distinguir mayúsculas ni acentos. Se aplica igual, en una pausa al escribir.
+área, el resumen o la descripción, sin distinguir mayúsculas ni acentos, y las ordena por relevancia: pesa más lo que
+enseña la tarjeta (el nombre, luego el subtítulo y el área) que el resumen y la descripción. Se aplica igual, en una pausa
+al escribir.
 
 ## Precio y botón principal
 

@@ -208,6 +208,14 @@ final class pages_test extends \advanced_testcase {
         $this->assertCount(0, catalogue::get_entries(['search' => 'diseño moodle']));
         $this->assertCount(3, catalogue::get_entries(['search' => '  ']));
 
+        // By relevance: the name first, then the subtitle and the area, then the summary and the description.
+        $category = $this->getDataGenerator()->create_category(['name' => 'Storyline']);
+        $this->create_course(['publish' => 1, 'sortorder' => 1], ['fullname' => 'Uno', 'summary' => 'Con Storyline']);
+        $this->create_course(['publish' => 1, 'sortorder' => 2], ['fullname' => 'Dos', 'category' => $category->id]);
+        $this->create_course(['publish' => 1, 'sortorder' => 3], ['fullname' => 'Storyline avanzado']);
+        $names = array_values(array_map(fn(entry $e) => $e->fullname, catalogue::get_entries(['search' => 'storyline'])));
+        $this->assertSame(['Storyline avanzado', 'Dos', 'Uno'], $names);
+
         $result = page::catalogue('', '', 0, 'rise');
         $this->assertStringContainsString('Articulate Rise', $result['html']);
         $this->assertStringNotContainsString('>Moodle<', $result['html']);

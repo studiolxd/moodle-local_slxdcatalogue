@@ -60,8 +60,10 @@ The filters of the listing apply as soon as they change: the results are replace
 stays on the filter, the address follows the filters (Back and Forward work) and screen readers hear the new number of
 results. Without JavaScript the form keeps its Filter button.
 
-Above the filters, a search (`?q=`): it finds the entries with every word in the name, the subtitle, the summary or the
-description, without case nor accents. It applies in the same way, on a pause while typing.
+Above the filters, a search (`?q=`): it finds the entries with every word in the name, the subtitle, the area, the
+summary or the description, without case nor accents, and sorts them by relevance: what the card shows (the name, then
+the subtitle and the area) weighs more than the summary and the description. It applies in the same way, on a pause
+while typing.
 
 ## Price and main button
 

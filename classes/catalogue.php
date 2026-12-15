@@ -40,7 +40,8 @@ final class catalogue {
      *
      * @param array $filters Optional: categoryid (int, subcategories included), type (one of the TYPE_ constants),
      *     featured (bool), comingsoon (bool), ids (int[]), search (string: every word in the name, the subtitle, the
-     *     summary or the description, without case nor accents), limit (int).
+     *     area, the summary or the description, without case nor accents; the results by relevance, see
+     *     {@see self::search()}), limit (int).
      * @return entry[] Keyed by course id.
      */
     public static function get_entries(array $filters = []): array {
@@ -64,16 +65,7 @@ final class catalogue {
             $entries = array_filter($entries, fn(entry $e) => isset($ids[$e->id]));
         }
         if (isset($filters['search']) && trim((string) $filters['search']) !== '') {
-            $words = preg_split('/\s+/u', self::normalise((string) $filters['search']), -1, PREG_SPLIT_NO_EMPTY);
-            $entries = array_filter($entries, function (entry $e) use ($words): bool {
-                $text = self::normalise(implode(' ', [$e->fullname, $e->subtitle, $e->summary, $e->description]));
-                foreach ($words as $word) {
-                    if (!str_contains($text, $word)) {
-                        return false;
-                    }
-                }
-                return true;
-            });
+            $entries = self::search($entries, (string) $filters['search']);
         }
         if (!empty($filters['limit'])) {
             $entries = array_slice($entries, 0, (int) $filters['limit'], true);
@@ -213,6 +205,59 @@ final class catalogue {
             return null;
         }
         return '/' . trim($prefix, '/') . '/';
+    }
+
+    /** @var int[] Weight of each field in the relevance of a search: what the card shows counts more. */
+    private const SEARCH_WEIGHTS = ['fullname' => 10, 'subtitle' => 5, 'area' => 5, 'summary' => 1, 'description' => 1];
+
+    /**
+     * The entries that have every word of a search in some field, by relevance: each word scores the weight of the
+     * strongest field it is in (the name, then the subtitle and the area, then the summary and the description), and
+     * the whole search in the name or the subtitle scores as much again. The same relevance keeps the catalogue order.
+     *
+     * @param entry[] $entries
+     * @param string $search
+     * @return entry[] Keyed by course id.
+     */
+    private static function search(array $entries, string $search): array {
+        $phrase = trim(preg_replace('/\s+/u', ' ', self::normalise($search)));
+        $words = array_unique(explode(' ', $phrase));
+        $areas = loader::get_data()['areas'];
+        $scores = [];
+        foreach ($entries as $id => $entry) {
+            $fields = [
+                'fullname' => self::normalise($entry->fullname),
+                'subtitle' => self::normalise($entry->subtitle),
+                'area' => self::normalise((string) ($areas[$entry->categoryid]['name'] ?? '')),
+                'summary' => self::normalise($entry->summary),
+                'description' => self::normalise($entry->description),
+            ];
+            $score = 0;
+            foreach ($words as $word) {
+                $best = 0;
+                foreach ($fields as $field => $text) {
+                    if (str_contains($text, $word)) {
+                        $best = max($best, self::SEARCH_WEIGHTS[$field]);
+                    }
+                }
+                if (!$best) {
+                    continue 2;
+                }
+                $score += $best;
+            }
+            if (count($words) > 1) {
+                foreach (['fullname', 'subtitle'] as $field) {
+                    if (str_contains($fields[$field], $phrase)) {
+                        $score += self::SEARCH_WEIGHTS[$field] * count($words);
+                        break;
+                    }
+                }
+            }
+            $scores[$id] = $score;
+        }
+        // Stable: the same relevance keeps the catalogue order.
+        arsort($scores);
+        return array_map(fn(int $id): entry => $entries[$id], array_combine(array_keys($scores), array_keys($scores)));
     }
 
     /**
