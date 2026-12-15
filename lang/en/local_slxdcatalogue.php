@@ -58,6 +58,7 @@ $string['enableareas_desc'] = 'A page for each area (course category) with its c
 $string['enablelisting'] = 'Catalogue listing';
 $string['enablelisting_desc'] = 'The catalogue page with every published course and itinerary. Turn it off if the theme lists them in its own pages; course pages keep working.';
 $string['entriescount'] = '{$a} results';
+$string['entriescountone'] = '1 result';
 $string['error_slugformat'] = 'Use only lower case letters without accents, numbers and hyphens, for example: {$a}';
 $string['error_slugtaken'] = 'Another course uses or used this URL.';
 $string['field'] = 'Field';

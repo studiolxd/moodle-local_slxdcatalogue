@@ -58,6 +58,7 @@ $string['enableareas_desc'] = 'Una página por área (categoría de cursos) con 
 $string['enablelisting'] = 'Listado del catálogo';
 $string['enablelisting_desc'] = 'La página del catálogo con todos los cursos e itinerarios publicados. Desactívalo si el tema los lista en sus propias páginas; las fichas siguen funcionando.';
 $string['entriescount'] = '{$a} resultados';
+$string['entriescountone'] = '1 resultado';
 $string['error_slugformat'] = 'Usa solo minúsculas sin tildes, números y guiones, por ejemplo: {$a}';
 $string['error_slugtaken'] = 'Otro curso usa o ha usado esta URL.';
 $string['field'] = 'Campo';

@@ -168,7 +168,7 @@ final class page {
             'hasentries' => (bool) $entries,
             'emptymessage' => $search !== '' ? get_string('nosearchresults', 'local_slxdcatalogue', $search)
                 : get_string('noentries', 'local_slxdcatalogue'),
-            'count' => get_string('entriescount', 'local_slxdcatalogue', count($entries)),
+            'count' => self::get_count(count($entries)),
             'pagingbar' => self::get_paging_bar(count($entries), $page, $perpage, new url($url, $filters)),
         ];
         $PAGE->requires->js_call_amd('local_slxdcatalogue/filters', 'init');
@@ -223,7 +223,7 @@ final class page {
             'hassubareas' => (bool) $subareas,
             'entries' => array_values(array_map([template_data::class, 'card'], $pageentries)),
             'hasentries' => (bool) $entries,
-            'count' => get_string('entriescount', 'local_slxdcatalogue', count($entries)),
+            'count' => self::get_count(count($entries)),
             'pagingbar' => self::get_paging_bar(count($entries), $page, $perpage, $url),
             'catalogueurl' => get_config('local_slxdcatalogue', 'enablelisting') ?
                 catalogue::get_catalogue_url()->out(false) : null,
@@ -400,5 +400,15 @@ final class page {
      */
     private static function get_min_depth(array $areas): int {
         return $areas ? min(array_column($areas, 'depth')) : 0;
+    }
+
+    /**
+     * The number of results, in the singular for one.
+     *
+     * @param int $count The number of entries.
+     * @return string The text.
+     */
+    private static function get_count(int $count): string {
+        return get_string($count === 1 ? 'entriescountone' : 'entriescount', 'local_slxdcatalogue', $count);
     }
 }
