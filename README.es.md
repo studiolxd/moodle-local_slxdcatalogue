@@ -80,6 +80,8 @@ botón principal, por defecto:
 El ajuste del sitio y el campo «Botón principal» del curso pueden cambiarlo a solicitar información, enlace externo o sin
 botón.
 
+Un curso «Próximamente» tampoco admite matrícula ni compra mientras esté activado el ajuste **Cerrar la matrícula de los cursos próximamente** (lo está por defecto): su página de matriculación (`/enrol/index.php`) y las páginas que empiezan un pago (scripts que acaban en `pay.php`) llevan a su página del catálogo, y fallan las llamadas a los servicios web de pagos de Moodle para él (la lista de pasarelas, el pedido de PayPal). Sus métodos de matriculación no cambian: al desmarcar el curso se abre de nuevo. Las páginas a las que vuelve una pasarela después de pagar siguen abiertas, así que se entrega un pago empezado antes.
+
 ## URL
 
 | Página | Script | Router de Moodle | Con prefijos (ejemplo) |

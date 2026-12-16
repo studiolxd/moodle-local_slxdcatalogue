@@ -202,6 +202,12 @@ if ($hassiteconfig) {
             0
         ));
         $settings->add(new admin_setting_configcheckbox(
+            "{$plugin}/closecomingsoon",
+            new lang_string('closecomingsoon', $plugin),
+            new lang_string('closecomingsoon_desc', $plugin),
+            1
+        ));
+        $settings->add(new admin_setting_configcheckbox(
             "{$plugin}/replacecoursepages",
             new lang_string('replacecoursepages', $plugin),
             new lang_string('replacecoursepages_desc', $plugin),

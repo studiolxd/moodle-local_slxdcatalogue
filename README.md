@@ -78,6 +78,8 @@ by default:
 
 The site setting and the course field "Main button" can change it to request information, an external link or no button.
 
+A course marked as coming soon cannot be enrolled in nor bought either, while the setting **Close the enrolment of coming soon courses** is on (by default): its enrolment page (`/enrol/index.php`) and the pages that start a payment (scripts ending in `pay.php`) go to its page in the catalogue, and the web service calls of Moodle payments for it (the list of gateways, PayPal's order) fail. Its enrolment methods are not changed: unmarking the course opens it again. The pages a gateway returns to after paying stay open, so a payment begun earlier is still delivered.
+
 ## URLs
 
 | Page | Script | Moodle router | With prefixes (example) |

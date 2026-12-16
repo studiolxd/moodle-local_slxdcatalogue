@@ -85,10 +85,14 @@ final class hook_callbacks {
      */
     public static function after_config(\core\hook\after_config $hook): void {
         global $SCRIPT;
-        if (during_initial_install() || CLI_SCRIPT || AJAX_SCRIPT) {
+        if (during_initial_install() || CLI_SCRIPT) {
             return;
         }
         $script = (string) ($SCRIPT ?? '');
+        \local_slxdcatalogue\local\closed_enrolment::check_request($script);
+        if (AJAX_SCRIPT) {
+            return;
+        }
         $method = (string) ($_SERVER['REQUEST_METHOD'] ?? 'GET');
         if (self::redirects_to_catalogue($script, $method)) {
             redirect(catalogue::get_catalogue_url());
