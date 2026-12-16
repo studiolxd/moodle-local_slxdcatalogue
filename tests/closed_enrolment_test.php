@@ -79,7 +79,7 @@ final class closed_enrolment_test extends \advanced_testcase {
         $payment = fn(int $itemid): array => ['component' => 'enrol_fee', 'paymentarea' => 'fee', 'itemid' => $itemid];
 
         $target = closed_enrolment::get_redirect('/enrol/index.php', ['id' => $soon->id]);
-        $this->assertSame(catalogue::get_url(catalogue::get_entry((int) $soon->id))->out(false), $target->out(false));
+        $this->assertSame((new \core\url('/local/slxdcatalogue/course.php', ['id' => $soon->id]))->out(false), $target->out(false));
         $this->assertNull(closed_enrolment::get_redirect('/enrol/index.php', ['id' => $open->id]));
 
         $this->assertNotNull(closed_enrolment::get_redirect('/payment/gateway/bank/pay.php', $payment($sooninstance)));

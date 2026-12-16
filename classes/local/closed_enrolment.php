@@ -17,7 +17,6 @@
 namespace local_slxdcatalogue\local;
 
 use core\url;
-use local_slxdcatalogue\catalogue;
 
 /**
  * Courses marked as coming soon cannot be enrolled in nor bought, with the setting "Close the enrolment of coming
@@ -48,11 +47,25 @@ final class closed_enrolment {
      * @return bool
      */
     public static function is_closed(int $courseid): bool {
+        global $DB;
         if (!get_config('local_slxdcatalogue', 'closecomingsoon')) {
             return false;
         }
-        $entry = catalogue::get_entry($courseid);
-        return $entry !== null && $entry->comingsoon;
+        // Straight from the course's fields, not from the catalogue's cache: this runs from after_config, before the
+        // page is set up, and building the cache formats texts, which sets up the theme too early for the page.
+        $fieldids = fields::get_field_ids();
+        if (!isset($fieldids['publish'], $fieldids['comingsoon'])) {
+            return false;
+        }
+        $sql = "SELECT COUNT(1)
+                  FROM {customfield_data} p
+                  JOIN {customfield_data} s ON s.instanceid = p.instanceid AND s.fieldid = :comingsoon AND s.intvalue = 1
+                 WHERE p.instanceid = :courseid AND p.fieldid = :publish AND p.intvalue = 1";
+        return (bool) $DB->count_records_sql($sql, [
+            'comingsoon' => $fieldids['comingsoon'],
+            'courseid' => $courseid,
+            'publish' => $fieldids['publish'],
+        ]);
     }
 
     /**
@@ -90,7 +103,8 @@ final class closed_enrolment {
         if (!$courseid || !self::is_closed($courseid)) {
             return null;
         }
-        return catalogue::get_url(catalogue::get_entry($courseid));
+        // The catalogue's script by id, which sends on to the course's own address (or the itinerary's).
+        return new url('/local/slxdcatalogue/course.php', ['id' => $courseid]);
     }
 
     /**
