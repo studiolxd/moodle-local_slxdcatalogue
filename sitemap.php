@@ -24,10 +24,7 @@
 
 // phpcs:disable moodle.Files.RequireLogin.Missing -- Public file; empty when the site forces users to log in.
 define('NO_MOODLE_COOKIES', true);
-// Under a development symlink __DIR__ is the real path, outside Moodle: fall back to the web root.
-require((is_file(__DIR__ . '/../../config.php') || empty($_SERVER['DOCUMENT_ROOT']))
-    ? __DIR__ . '/../../config.php'
-    : rtrim($_SERVER['DOCUMENT_ROOT'], '/') . '/config.php');
+require(__DIR__ . '/../../config.php');
 
 // The catalogue data may be built now (empty cache) with format_text(), whose filters need the page context.
 $PAGE->set_context(\core\context\system::instance());

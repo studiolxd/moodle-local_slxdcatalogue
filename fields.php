@@ -23,10 +23,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-// Under a development symlink __DIR__ is the real path, outside Moodle: fall back to the web root.
-require((is_file(__DIR__ . '/../../config.php') || empty($_SERVER['DOCUMENT_ROOT']))
-    ? __DIR__ . '/../../config.php'
-    : rtrim($_SERVER['DOCUMENT_ROOT'], '/') . '/config.php');
+require(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 
 use core\output\notification;

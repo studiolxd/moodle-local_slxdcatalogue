@@ -23,10 +23,7 @@
  */
 
 // phpcs:disable moodle.Files.RequireLogin.Missing -- Public page; page::entry() asks to log in when forcelogin is on.
-// Under a development symlink __DIR__ is the real path, outside Moodle: fall back to the web root.
-require((is_file(__DIR__ . '/../../config.php') || empty($_SERVER['DOCUMENT_ROOT']))
-    ? __DIR__ . '/../../config.php'
-    : rtrim($_SERVER['DOCUMENT_ROOT'], '/') . '/config.php');
+require(__DIR__ . '/../../config.php');
 
 \local_slxdcatalogue\local\page::send(\local_slxdcatalogue\local\page::entry(
     \local_slxdcatalogue\catalogue::TYPE_COURSE,
